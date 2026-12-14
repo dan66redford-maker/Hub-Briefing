@@ -1,5 +1,5 @@
 // Hub briefing app: keeps the page itself on the phone so it opens offline (with its saved brief).
-const V='hb-v3',SHELL=['./','./index.html','./manifest.json','./icon-192.png','./apple-touch-icon.png'];
+const V='hb-v4',SHELL=['./','./index.html','./manifest.json','./icon-192.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
