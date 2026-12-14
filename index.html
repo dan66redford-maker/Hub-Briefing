@@ -574,5 +574,25 @@ boot.onclick=()=>{if(boot.classList.contains('rev'))return end();hear();if(!CLIP
 
 }
 </script>
+<style>#alerts{min-height:40px;padding:0 14px;border:1.5px solid var(--cy);border-radius:20px;background:transparent;color:var(--cy);font:700 12px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase}#alerts[hidden]{display:none}</style>
+<script>/* app notifications: one tap, only in the home-screen app */
+(()=>{const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!app||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;
+const b=document.createElement('button');b.id='alerts';b.type='button';b.textContent='Alerts';
+const k=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function on(){b.textContent='…';try{
+  const ok=await Notification.requestPermission();if(ok!=='granted'){b.textContent='Alerts off';return}
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k('BCrNzcjo_eChlr1hfELZ5xHyKG_pUy8oW6XUH6z-zqE9tYWQqWZ41u6lnRq06b0cssxu0pXdwPrGIBjge2gf0aA')});
+  const r=await fetch('https://hpnwaatrwnichnglgygd.supabase.co/functions/v1/briefing-push?sub=1',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});if(!r.ok)throw 0;
+  try{localStorage.setItem('hb-alerts','1')}catch(_){}
+  reg.showNotification('Alerts are on',{body:"You'll get one of these when a brief is ready.",icon:'icon-192.png',tag:'brief'});b.hidden=true}
+  catch(e){b.textContent='Try again'}}
+b.onclick=on;
+addEventListener('load',async()=>{const f=document.querySelector('.foot');if(!f)return;
+  let done=false;try{done=Notification.permission==='granted'&&!!(await (await navigator.serviceWorker.ready).pushManager.getSubscription())}catch(_){}
+  if(done){/* keep the saved phone fresh */try{const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();fetch('https://hpnwaatrwnichnglgygd.supabase.co/functions/v1/briefing-push?sub=1',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)})}catch(_){}return}
+  f.appendChild(b)})})();
+</script>
 </body>
 </html>
