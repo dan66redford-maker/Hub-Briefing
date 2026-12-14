@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Briefing">
+<meta name="theme-color" content="#090c0b">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<script>/* app mode: read the hub through the public read-only function */
+if(!window.claude){const API='https://hpnwaatrwnichnglgygd.supabase.co/functions/v1/briefing-read';window.claude={use:async n=>n==='mcp'?{callTool:async(s,t,a)=>{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:a.query})});if(!r.ok)throw new Error('read '+r.status);return {payload:await r.json()}}}:null}}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hub briefing</title>
+<meta name="claude:search" content="A look-and-feel mock for a daily market briefing on a phone. Cyan control room screens sit above a large desk map with paper files pinned to it, one per story. The view glides and zooms across the map from file to file, pieces land on each file, and each one gets stamped done. Sample content only.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA: a cyan screen wall is the room; aged paper files pinned on the desk are the missions
+   COLOUR: near-black room, cyan screens, coral for down, cream paper, red ink stamps, warm lamp
+   TYPE: Space Grotesk for reading; Space Mono only for typed labels and stamps on paper and screens */
+:root{--bg:#0B0E0D;--wall:#111614;--line:#243029;--ink:#EAF1ED;--mut:#8F9A95;--go:#7CF29A;--bad:#FF8A7A;--amb:#FFB454;--blu:#6FB7FF;--cy:#3DE0FF;--cy2:#0B2A33;--hud:#06141A;--paper:#EAE3CF;--paper2:#DCD2B6;--pink:#1D1B17;--pmut:#6A6352}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 'Space Grotesk',system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+.cap{font:12px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.cut{clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+</style>
+</head>
+<body>
+
+<!-- opening: a target ring drifts in, locks, then opens up onto the room. Tap to skip. -->
+<style>
+#boot{position:fixed;inset:0;z-index:20;width:100%;background:#050807;display:block;--r:42px}
+#boot.rev{-webkit-mask:radial-gradient(circle at 50% 44%,transparent var(--r),#000 calc(var(--r) + 2px));mask:radial-gradient(circle at 50% 44%,transparent var(--r),#000 calc(var(--r) + 2px))}
+#boot .ret{position:absolute;left:50%;top:44%;width:150px;height:150px;margin:-75px 0 0 -75px;transition:opacity .22s}
+#boot .ret svg{width:100%;height:100%;overflow:visible;fill:none;stroke:var(--cy);filter:drop-shadow(0 0 8px rgba(61,224,255,.7));animation:drift .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes drift{from{transform:translate(-96px,-150px) scale(1.5);opacity:0}to{transform:none;opacity:1}}
+#boot .ticks{transform-origin:75px 75px;animation:spin 2.6s linear infinite}
+#boot .ring{transform-origin:75px 75px;animation:snap .32s .9s both}
+@keyframes snap{from{transform:scale(1)}55%{transform:scale(.64)}to{transform:scale(.74)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+#boot b{position:absolute;left:0;right:0;top:calc(44% + 98px);text-align:center;font:700 15px 'Space Mono',monospace;letter-spacing:.3em;color:var(--cy);text-shadow:0 0 12px rgba(61,224,255,.6);opacity:0;animation:fade .2s 1.08s forwards;transition:opacity .22s}
+#boot small{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;color:var(--mut);font:12px 'Space Mono',monospace;letter-spacing:.14em}
+#boot.rev .ret,#boot.rev small{opacity:0}
+#boot small{animation:blink 1.4s 1.3s ease-in-out infinite both}@keyframes blink{0%,100%{opacity:.35}50%{opacity:1}}
+#boot.rev b{animation:none;opacity:0}
+@keyframes fade{to{opacity:1}}
+</style>
+<button id="boot" aria-label="Enter"><span class="ret"><svg viewBox="0 0 150 150" aria-hidden="true"><circle class="ticks" cx="75" cy="75" r="70" stroke-width="5" stroke-dasharray="2 12.66"/><g class="ring" stroke-width="2"><circle cx="75" cy="75" r="56"/><path d="M75 8v34M75 108v34M8 75h34M108 75h34"/><circle cx="75" cy="75" r="3" fill="#3DE0FF"/></g></svg></span><b>BRIEFING</b><small>TAP TO ENTER</small></button>
+
+
+
+<!-- the map: one big desk the view glides across -->
+<style>
+#cam{position:fixed;inset:0;overflow:hidden;background:#090C0B}
+#world{position:absolute;left:0;top:0;width:1500px;height:2100px;transform-origin:0 0;will-change:transform;
+  background:radial-gradient(ellipse 60% 40% at 92% 4%,rgba(255,176,90,.2),transparent 70%),
+  linear-gradient(rgba(61,224,255,.07) 2px,transparent 2px) 0 0/100px 100px,linear-gradient(90deg,rgba(61,224,255,.07) 2px,transparent 2px) 0 0/100px 100px,#0B100F}
+#route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.file .stamp{pointer-events:none}
+/* On the board every file is a closed folder of one size (as in the first 3-file board). It unfolds when the view arrives. */
+.file:not(.open) .page{box-sizing:border-box;height:var(--fh,820px);min-height:0}
+.file:not(.open) .page>.card,.file:not(.open) .page>.brief,.file:not(.open) .page>.notes,.file:not(.open) .page>.more{position:absolute;left:30px;right:30px;top:240px;visibility:hidden;pointer-events:none}
+.file:not(.open) .strip h2{font-size:var(--tf,52px)}
+.file.done:not(.open) .tease{opacity:1!important}
+.file.open .page{animation:unfold .45s cubic-bezier(.3,.8,.3,1) backwards}
+.file.shut .page{animation:fold .28s ease-in forwards}
+@keyframes unfold{from{clip-path:inset(-80px -80px calc(100% - var(--fh,820px)) -80px)}to{clip-path:inset(-80px)}}
+@keyframes fold{from{clip-path:inset(-80px)}to{clip-path:inset(-80px -80px calc(100% - var(--fh,820px)) -80px)}}
+@media (prefers-reduced-motion:reduce){.file.open .page,.file.shut .page{animation:none}}
+.file{position:absolute;width:620px;transform:rotate(var(--r));transform-origin:310px 410px;cursor:pointer}
+.file.here{z-index:4}.file.two{z-index:5}
+.page{position:relative;z-index:1;min-height:800px;padding:34px 30px 54px;color:var(--pink);
+  background:radial-gradient(circle at 12% 88%,rgba(140,100,50,.12) 0 44px,transparent 46px),radial-gradient(circle at 74% 30%,rgba(140,100,50,.07) 0 70px,transparent 72px),linear-gradient(170deg,#EFE8D4,#DFD5B9);
+  border-radius:4px 12px 12px 12px;box-shadow:0 26px 60px rgba(0,0,0,.6),inset 0 0 0 2px rgba(0,0,0,.07)}
+.file .tab{line-height:44px;position:absolute;left:0;top:-40px;height:42px;padding:0 22px;border-radius:12px 12px 0 0;background:var(--paper2);font:24px/42px 'Space Mono',monospace;color:var(--pmut)}
+.file.open .tab{font-size:31px;line-height:44px}.file.open .pin{left:auto;right:70px;margin-left:0}
+.file .pin{position:absolute;left:50%;top:-18px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FF8A7A,#B3261E 60%,#6E130E);box-shadow:0 6px 8px rgba(0,0,0,.5)}
+.file .stain{position:absolute;right:-40px;bottom:-50px;width:170px;height:170px;border-radius:50%;border:9px solid rgba(120,78,36,.18);clip-path:inset(0 40px 50px 0)}
+.strip{margin:0 -30px;padding:20px 44px 42px;background:#FAF7EE;filter:drop-shadow(0 6px 5px rgba(0,0,0,.25));
+  clip-path:polygon(0 0,100% 0,100% 76%,96% 86%,91% 78%,86% 90%,80% 80%,74% 92%,68% 82%,61% 91%,55% 81%,48% 93%,42% 83%,35% 92%,28% 82%,21% 91%,14% 81%,7% 90%,0 80%)}
+.strip h2{margin:0;font:700 52px/1.1 'Space Mono',monospace;letter-spacing:-.02em}
+.tease{position:absolute;left:30px;right:30px;top:210px;display:flex;flex-direction:column;gap:22px;transition:opacity .2s}
+.tease i{height:28px;background:#1D1B17}.tease i:nth-child(2){width:74%}.tease i:nth-child(3){width:88%}.tease i:nth-child(4){width:52%}
+.file.here .tease,.file.done .tease{opacity:0}
+/* pieces land on the page once the view has arrived */
+.land{opacity:0;transform:translate(var(--dx,0),var(--dy,60px)) rotate(var(--dr,6deg)) scale(1.1);transition:transform .6s cubic-bezier(.2,.9,.3,1.12) var(--d,0s),opacity .22s var(--d,0s)}
+.file.here .land,.file.done .land{opacity:1;transform:rotate(var(--tr,0deg))}
+.card{margin-top:14px;background:var(--hud);border:3px solid var(--cy);padding:20px;color:var(--ink);box-shadow:0 0 22px rgba(61,224,255,.3),0 10px 18px rgba(0,0,0,.35)}
+.hb{display:grid;grid-template-columns:104px 1fr 104px;gap:16px;align-items:center;font-size:31px;color:var(--mut);margin:8px 0}
+.hb .t{height:20px;background:#0E222A;border-radius:10px;overflow:hidden}
+.hb .t i{display:block;height:100%;width:var(--w);background:var(--bad);border-radius:10px;transform:scaleX(0);transform-origin:left;transition:transform .8s ease .5s}
+.here .hb .t i,.done .hb .t i{transform:scaleX(1)}
+.hb.hot{color:var(--ink);font-weight:500}.hb.hot .t i{box-shadow:0 0 18px var(--bad)}
+.hb span:last-child{text-align:right}
+.tl{position:relative;height:104px;margin:10px 14px 0}
+.tl::before{content:"";position:absolute;left:0;right:0;top:38px;height:4px;background:#1B4654}
+.tl .p{position:absolute;top:24px;width:32px;height:32px;border-radius:50%;margin-left:-16px;border:4px solid var(--mut);background:var(--hud)}
+.tl .p.was{left:20%}.tl .p.now{left:20%;border-color:var(--amb);background:var(--amb);box-shadow:0 0 22px var(--amb);transition:left 1s ease .7s}
+.here .tl .p.now,.done .tl .p.now{left:84%}
+.tl.gap::before{display:none}
+.tl.gap .ln{position:absolute;left:12%;right:12%;top:38px;border-top:4px dashed #1B4654}
+.tl.gap .p{left:12%;top:24px;width:32px;height:32px;margin-left:-16px;border-radius:50%;background:var(--amb);border:4px solid var(--amb);box-shadow:0 0 18px var(--amb)}
+.tl.gap .p.b{left:88%}
+.tl.ga .p.a,.tl.gb .p.b{background:var(--hud);border:4px dashed var(--mut);box-shadow:none}
+.tl span{position:absolute;top:70px;font:31px 'Space Mono',monospace;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
+.ring{display:block;margin:0 auto;width:330px;height:330px}
+.ring path{stroke:#12313B;transition:stroke .2s}
+.here .ring path.on,.done .ring path.on{stroke:var(--cy)}
+.ring text{fill:var(--ink);font:700 30px 'Space Grotesk',sans-serif}
+.ring text.s{fill:var(--mut);font:400 11px 'Space Mono',monospace}
+.brief{margin-top:16px}.brief p{font-size:31px;line-height:1.3;margin:0 0 8px}
+.brief b{font:700 31px 'Space Mono',monospace;letter-spacing:.05em;color:#B3261E;margin-right:12px}
+.notes{display:flex;gap:14px;margin-top:14px}
+.chip{font:31px 'Space Mono',monospace;padding:10px 16px;background:#F1D56B;color:#3B3311;box-shadow:2px 4px 6px rgba(0,0,0,.25)}
+.stamp{position:absolute;right:34px;top:150px;border:6px solid #B3261E;color:#B3261E;font:700 46px 'Space Mono',monospace;letter-spacing:.1em;padding:2px 18px;border-radius:8px;transform:rotate(-9deg) scale(2.4);opacity:0;transition:transform .24s cubic-bezier(.2,1.4,.4,1),opacity .15s;background:rgba(239,232,212,.6)}
+.file.done .stamp{opacity:.92;transform:rotate(-9deg) scale(1)}
+.prog{position:absolute;left:30px;right:30px;bottom:24px;height:6px;background:rgba(0,0,0,.14);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:#B3261E}
+.more,.back{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:72px;margin-top:18px;border:3px solid var(--pink);border-radius:8px;font:700 31px 'Space Mono',monospace;letter-spacing:.06em;color:var(--pink)}
+.more{visibility:hidden}.file.here .more{visibility:visible}
+/* level 2: a second sheet that slides out from under the file */
+.l2{position:absolute;left:14px;right:14px;top:60px;z-index:0;padding:76px 30px 30px;color:var(--pink);background:repeating-linear-gradient(transparent 0 43px,rgba(60,90,120,.13) 43px 45px),linear-gradient(175deg,#F6F1E2,#E6DDC4);border-radius:6px;box-shadow:0 26px 60px rgba(0,0,0,.6);transition:top .55s cubic-bezier(.3,.8,.3,1);max-height:calc(100% - 90px);overflow:hidden}
+.file.two .l2{top:calc(100% - 50px);max-height:none;overflow:visible;left:-90px;right:-90px;padding-top:60px}
+.l2 h3{margin:26px 0 14px;font:700 31px 'Space Mono',monospace;color:var(--pmut);letter-spacing:.06em}
+.l2 h3:first-child{margin-top:0}
+.land2{opacity:0;transform:translateY(50px) rotate(4deg);transition:transform .5s cubic-bezier(.2,.9,.3,1.12) var(--d,0s),opacity .2s var(--d,0s)}
+.file.at2 .land2{opacity:1;transform:none}
+.vo{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font:22px 'Space Mono',monospace;color:var(--pmut)}
+.vo i{width:40px;height:40px;border-radius:50%;background:#1D1B17}
+.tk{display:flex;flex-wrap:wrap;gap:12px}
+.tk span{font:700 31px 'Space Mono',monospace;padding:8px 14px;background:var(--hud);color:var(--ink);border:3px solid #1B4654}
+.tk span.me{border-color:var(--cy);box-shadow:0 0 14px rgba(61,224,255,.55)}
+.tk span.dn{border-color:var(--bad);color:#FFD3CC}
+.also{font-size:31px;line-height:1.36;margin:0}
+.parts{display:flex;gap:8px;margin-bottom:22px}
+.parts i{flex:1 1 auto;padding:0 10px;text-align:center;font:700 31px/48px 'Space Mono',monospace;border:3px solid #C9BFA3;color:#B5AB90;border-radius:6px}
+.parts i.on{border-color:var(--pink);color:var(--pink);background:rgba(0,0,0,.05)}
+.l2 h3{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.lab{font:700 31px 'Space Mono',monospace;font-style:normal;letter-spacing:.06em;padding:3px 10px;border-radius:4px;border:3px solid}
+.lab.FACT{color:#1F6B3A;border-color:#1F6B3A}.lab.REPORTED{color:#8A5A00;border-color:#8A5A00}
+.lab.ASSUMED{color:#8A5A00;border-color:#8A5A00;border-style:dashed}.lab.PROJECTED{color:#6A4C93;border-color:#6A4C93;border-style:dotted}
+.tug{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tug>div{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:8px}
+.tug .b{background:rgba(31,107,58,.12);border:3px solid #1F6B3A}.tug .s{background:rgba(179,38,30,.1);border:3px solid #B3261E}
+.tug span{font:700 31px 'Space Mono',monospace;color:var(--pmut)}
+.lab.OPINION{color:#1B4654;border-color:#1B4654;border-style:double}
+.also .lab,.tug .lab,.cmp .lab{font-size:31px;padding:1px 8px;border-width:2px;vertical-align:middle;margin-left:4px}
+.hb.up .t i{background:var(--go)}.hb.up span:last-child{color:var(--go)}
+.hb em.q{font-style:normal;color:var(--amb);margin-left:6px;font-weight:700}
+.cmp{margin:10px 0 16px}.cmp>span{font-size:31px;color:var(--mut)}
+.cmp .row{display:flex;align-items:center;gap:16px;margin-top:6px}
+.cmp .t{flex:1;height:22px;background:#0E222A;border-radius:11px;overflow:hidden}
+.cmp .t i{display:block;height:100%;width:var(--w);background:var(--bad);border-radius:11px;transform:scaleX(0);transform-origin:left;transition:transform .8s ease .5s}
+.here .cmp .t i,.done .cmp .t i{transform:scaleX(1)}
+.cmp b{font:700 33px 'Space Grotesk',sans-serif;color:var(--bad);min-width:100px;text-align:right}
+.nodes{display:flex;flex-wrap:wrap;gap:12px}
+.nodes span{font:700 31px 'Space Mono',monospace;padding:10px 14px;border:3px solid var(--cy);color:var(--ink);box-shadow:0 0 12px rgba(61,224,255,.35)}
+.nodes.off{margin-top:20px;align-items:center}.nodes.off em{font:700 31px 'Space Mono',monospace;font-style:normal;color:var(--mut);width:100%}
+.nodes.off span{border:3px dashed #3A4A50;color:var(--mut);box-shadow:none}
+.split{display:flex;align-items:center;gap:14px;padding:20px 0}
+.split span{font:700 30px 'Space Mono',monospace;padding:16px 18px;border:3px solid var(--cy);box-shadow:0 0 12px rgba(61,224,255,.35)}
+.split .cut{flex:1;height:0;border-top:4px dashed var(--bad);position:relative}
+.split .cut::after{content:"✕";position:absolute;left:50%;top:-30px;margin-left:-15px;font:700 40px 'Space Grotesk',sans-serif;color:var(--bad)}
+.splitn{margin:6px 0 0;text-align:center;font:700 31px 'Space Mono',monospace;color:var(--bad)}
+.tug i{font:700 31px 'Space Grotesk',sans-serif;font-style:normal;color:var(--pink)}
+.l2 h3.warn{display:inline-block;color:#B3261E;border:4px solid #B3261E;padding:2px 14px;border-radius:6px;transform:rotate(-2deg);font-size:31px}
+.pic2{background:var(--hud);border:3px solid var(--cy);padding:20px 22px 16px;color:var(--ink);box-shadow:0 0 18px rgba(61,224,255,.3)}
+.tri{display:flex;gap:22px}
+.tri .c{flex:1;display:flex;flex-direction:column;align-items:center}
+.tri .u{height:150px;width:100%;display:flex;align-items:flex-end;border-bottom:3px solid #1B4654}
+.tri .d{height:40px;width:100%}
+.tri i{display:block;width:100%;background:var(--go);border-radius:6px 6px 0 0;transform:scaleY(0);transform-origin:bottom;transition:transform .6s ease}
+.tri .d i{background:var(--bad);border-radius:0 0 6px 6px;transform-origin:top}
+.file.at2 .tri i{transform:scaleY(1)}
+.tri b{font:700 30px 'Space Grotesk',sans-serif;color:var(--go)}.tri b.dn{color:var(--bad)}
+.tri span{font:31px 'Space Mono',monospace;color:var(--mut)}
+.heat{position:relative;height:24px;border-radius:12px;background:linear-gradient(90deg,#1D1B17 0 70%,#B3261E 70% 100%);margin-top:6px}
+.heat i{position:absolute;top:-8px;width:8px;height:40px;margin-left:-4px;background:#F1D56B;border:2px solid #1D1B17;border-radius:3px}
+/* scanner file picture */
+.sig{display:flex;gap:14px}.sig i{flex:1;height:38px;border-radius:6px;background:#12313B;transition:background .2s,box-shadow .2s}
+.here .sig i,.done .sig i{background:var(--go);box-shadow:0 0 16px rgba(124,242,154,.6)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.stats b{display:block;font:700 34px 'Space Grotesk',sans-serif;color:var(--go)}.stats b.dn{color:var(--bad)}.stats span{font:20px 'Space Mono',monospace;color:var(--mut)}
+</style>
+<div id="cam"><div id="world">
+  <svg id="route" viewBox="0 0 1500 1900" aria-hidden="true"><g id="yarnG" fill="none" stroke-linecap="round" stroke-linejoin="round"></g></svg>
+</div></div>
+
+<!-- the frame: control room screens stay put while the map moves underneath -->
+<style>
+#hud{position:fixed;left:0;right:0;top:0;z-index:6;padding:calc(12px + env(safe-area-inset-top)) 16px 30px;background:linear-gradient(var(--bg) calc(100% - 30px),rgba(9,12,11,.85) calc(100% - 16px),transparent);display:flex;flex-direction:column;gap:8px}
+#hud>*{width:100%;max-width:448px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1.5px solid var(--cy);padding-bottom:8px;box-shadow:0 8px 14px -12px var(--cy)}
+header h1{margin:0;font:700 17px 'Space Mono',monospace;letter-spacing:.1em;color:var(--cy);text-shadow:0 0 10px rgba(61,224,255,.5);display:flex;align-items:center;gap:8px}
+header h1 svg{width:20px;height:20px;fill:none;stroke:var(--cy);stroke-width:1.8}
+.tag{font:12px 'Space Mono',monospace;color:var(--amb);border:1px solid var(--amb);border-radius:4px;padding:2px 6px}
+.wall{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;height:84px}
+.mon{background:var(--cy);padding:1.5px;filter:drop-shadow(0 0 6px rgba(61,224,255,.35))}
+.mon>.in{height:100%;background:var(--hud);padding:7px 9px;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden}
+.mon>.in::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(61,224,255,.05) 0 1px,transparent 1px 4px);pointer-events:none}
+.ht{font:12px 'Space Mono',monospace;color:var(--cy);opacity:.9;white-space:nowrap}
+.bars{display:flex;align-items:flex-start;gap:5px;flex:1;border-top:1px solid rgba(61,224,255,.5)}
+.bars i{flex:1;background:var(--bad);border-radius:0 0 2px 2px;position:relative;opacity:.8}
+.bars i.hot{opacity:1;box-shadow:0 0 10px var(--bad)}
+.bars i.hot::after{content:"";position:absolute;left:50%;bottom:-9px;width:20px;height:20px;margin-left:-10px;border-radius:50%;border:1.5px solid var(--cy);background:radial-gradient(circle,var(--cy) 0 1.5px,transparent 2.5px),linear-gradient(var(--cy),var(--cy)) center/1px 100% no-repeat,linear-gradient(var(--cy),var(--cy)) center/100% 1px no-repeat;box-shadow:0 0 8px var(--cy);animation:lock 1.8s ease-in-out infinite}
+@keyframes lock{50%{transform:scale(1.25);opacity:.6}}
+.bars{border-top:0;position:relative;align-items:stretch}
+.bars::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid rgba(61,224,255,.5)}
+.bars .col{flex:1;position:relative}
+.bars .col i{position:absolute;left:0;right:0;border-radius:2px;opacity:.85}
+.bars .col .u{bottom:50%;background:var(--go)}.bars .col .d{top:50%;background:var(--bad)}
+.bars .col.hot .d{opacity:1;box-shadow:0 0 10px var(--bad)}
+.bars .col b{position:absolute;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:1.5px solid var(--cy);background:radial-gradient(circle,var(--cy) 0 1.5px,transparent 2.5px);box-shadow:0 0 8px var(--cy);animation:lock 1.8s ease-in-out infinite}
+.tag.live{color:var(--go);border-color:var(--go)}
+.wave{display:flex;align-items:center;gap:2px;flex:1}
+.wave i{flex:1;height:3px;background:var(--cy);border-radius:2px;opacity:.5}
+.wave.ready i{opacity:.8}
+.talk .wave i{opacity:1;animation:eq .9s ease-in-out infinite alternate;box-shadow:0 0 6px var(--cy)}
+.wave.live i,.talk .wave.live i{animation:none;transition:height .06s linear}
+@keyframes eq{from{height:3px}to{height:var(--h)}}
+.cnt{display:flex;justify-content:space-between;align-items:center;font:12px 'Space Mono',monospace;color:var(--cy);flex:1}
+.cnt b{font:700 17px 'Space Grotesk',sans-serif;color:var(--ink)}
+</style>
+<div id="hud">
+  <header><h1><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>BRIEFING</h1><span class="tag" id="src">SAVED</span></header>
+  <section class="wall" aria-label="Control room screens">
+    <div class="mon cut"><div class="in cut"><span class="ht" id="whead"></span><div class="bars" id="wbars" aria-label="Your six stocks, last move, to scale"></div></div></div>
+    <div class="mon cut"><div class="in cut"><span class="ht">VOICE</span><div class="wave" id="wave" aria-hidden="true"></div></div></div>
+    <div class="mon cut"><div class="in cut"><span class="cnt">WORLD<b id="wworld"></b></span><span class="cnt">SIGNAL<b id="wsig"></b></span></div></div>
+  </section>
+</div>
+
+<!-- the controls -->
+<style>
+.ctl{position:fixed;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(transparent,var(--bg) 34%);padding:26px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px}
+.ctl .in{width:100%;max-width:448px;display:flex;align-items:center;gap:12px;background:var(--hud);border:1.5px solid var(--cy);border-radius:6px;padding:8px 12px;box-shadow:0 0 12px rgba(61,224,255,.3)}
+#go{width:52px;height:52px;border-radius:50%;background:var(--cy);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 18px rgba(61,224,255,.55)}
+#go svg{width:20px;height:20px;fill:#0B0E0D}
+.pips{display:flex;gap:8px;margin-top:6px}
+.pips i{width:26px;height:6px;border-radius:3px;background:var(--line);transition:background .3s}
+.pips i.on{background:var(--cy)}.pips i.cur{background:var(--amb)}
+#st{font:700 14px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+#map{margin-left:auto;min-width:64px;height:44px;border:1.5px solid var(--cy);border-radius:6px;color:var(--cy);font:700 13px 'Space Mono',monospace;letter-spacing:.06em;visibility:hidden}
+#map.on{visibility:visible}
+.foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#swap{min-height:40px;padding:0 14px;border:1.5px solid var(--amb);border-radius:20px;background:transparent;color:var(--amb);font:700 12px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+#swap[hidden]{display:none}
+</style>
+<div class="ctl"><div class="in"><button id="go" aria-label="Start briefing"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><div><div id="st">Start briefing</div><div class="pips" id="pips"></div></div><button id="map">MAP</button></div>
+<div class="foot"><span class="cap" style="font-size:12px;text-transform:none">As of <span id="asof"></span><span id="silent"> · no voice</span></span><button id="swap" hidden></button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const PID='hpnwaatrwnichnglgygd';
+// The briefing is data, stored in the hub (table: briefings). This copy is the fallback when the page can't reach the hub.
+const SAVED={"id": "2026-12-08-midday-v3", "made_at": "2026-12-08T13:25:00-05:00", "as_of": "Mon Dec 7 close", "hud": {"lead": "NBIS −7.8%", "moves": [["AMZN", 0.31], ["GOOGL", 0.83], ["HOOD", 0.0], ["NBIS", -7.79], ["PLTR", -0.2], ["ZETA", -5.6]], "hot": "NBIS", "world": 1, "signal": 7}, "skipped": ["Scanner: no hit had a reason in the hub that passes the context test today", "ZETA −5.6%: no lead found"], "files": [{"tab": "FILE 01 · YOURS", "h": "Nebius −7.8%", "pic": {"kind": "moves", "rows": [["AMZN", 0.31], ["GOOGL", 0.83], ["HOOD", 0.0], ["NBIS", -7.79], ["PLTR", -0.2], ["ZETA", -5.6]], "hot": "NBIS", "q": ["ZETA"]}, "brief": [["SITUATION", "Down 7.8% Monday, on top of 11.5% Friday."], ["INTEL", "Same morning, Bloomberg Intelligence cut its spending outlook for AI cloud renters by 40%. The link to the drop is assumed."]], "chips": ["Mon close", "ZETA ? no lead"], "l2": [["SIDES", null, [{"tug": {"a": "PUSHING UP", "b": "PULLING DOWN", "up": [["Token Factory deals 17× in a quarter", "REPORTED"], ["CoreWeave still raised $3B", "FACT"], ["MB_Hogan: buying chance", "OPINION"]], "down": [["Smaller GPU clusters renting cheaper (Musk)", "REPORTED"], ["Vineland slips to Q2 2027", "FACT"]]}}]], ["STAKE", "ASSUMED", [{"say": "Nebius needs outside money for a $27B build. A 40% cut in expected renter spending makes that money harder and pricier to get."}]], ["NEXT", null, [{"say": "Wed: Nvidia's late quarterly report was due.", "lab": "FACT"}, {"say": "Nebius leans on Nvidia-linked money.", "lab": "PROJECTED"}]]]}, {"tab": "FILE 02 · MARKETS", "h": "Spending cut, unevenly", "pic": {"kind": "compare", "rows": [["AI cloud renters", -40, "FACT"], ["Microsoft", -11, "REPORTED"], ["Amazon", -2, "REPORTED"]]}, "brief": [["SITUATION", "Bloomberg Intelligence cut its 2027–2030 spending outlook for AI cloud renters by 40%: $1.27T down to $754.8B."], ["INTEL", "The big clouds got small trims (reported). Reason given: financing and build delays."]], "chips": ["checked", "4 voices"], "l2": [["AFFECTS", "FACT", [{"tk": ["NBIS", "CRWV", "IREN", "MSFT", "AMZN"], "me": ["NBIS", "AMZN"]}]], ["SIDES", null, [{"say": "The forecast bets the big clouds keep building for themselves while renters get squeezed.", "lab": "ASSUMED"}, {"say": "Amazon now builds a data center in 12 months instead of 30.", "lab": "FACT"}]], ["STAKE", "ASSUMED", [{"say": "Demand Nebius counts on could stay inside Amazon and Microsoft instead. Both sides of that sit on your cards: NBIS and AMZN."}]]]}, {"tab": "FILE 03 · AI", "h": "Agent alliance", "pic": {"kind": "nodes", "on": ["Nvidia", "Microsoft", "OpenAI", "Notion"], "off": ["Google", "Anthropic", "Amazon", "Meta"], "off_label": "NOT NAMED"}, "brief": [["SITUATION", "Nvidia, Microsoft, OpenAI and Notion formed a group so AI agents can carry their context between products."], ["INTEL", "Users could switch tools without losing what their agent knows (reported)."]], "chips": ["checked", "3 voices"], "l2": [["AFFECTS", "FACT", [{"tk": ["NVDA", "MSFT"], "me": []}, {"say": "OpenAI and Notion are private."}]], ["SIDES", "ASSUMED", [{"say": "Google and Anthropic build their own agents. Joining means sharing users; staying out means a rival standard."}]], ["STAKE", "ASSUMED", [{"say": "If one standard wins, the agent tools you build either plug into it or get left out."}]]]}, {"tab": "FILE 04 · WORLD", "h": "Tesla–SpaceX deal off", "pic": {"kind": "split", "a": "Tesla", "b": "SpaceX", "note": "TALKS ENDED"}, "brief": [["SITUATION", "Tesla and SpaceX ended merger talks."], ["INTEL", "Each side's independent board committee couldn't agree on a price."]], "chips": ["checked", "8 voices"], "l2": [["AFFECTS", "FACT", [{"tk": ["TSLA", "SPCX"], "me": []}]], ["STAKE", null, [{"say": "SpaceX stays its own company, renting out AI computing. The NYT reported about $3.1B a month from Anthropic.", "lab": "REPORTED"}, {"say": "That keeps it a direct rival to Nebius for big compute deals.", "lab": "ASSUMED"}]]]}]};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rowsOf(res){let t=res&&('payload' in res)?res.payload:res;
+  if(t&&typeof t==='object'&&!Array.isArray(t)){if(typeof t.result==='string')t=t.result;else if(Array.isArray(t.result))return t.result;else if(Array.isArray(t.content))t=t.content.map(c=>c.text||'').join('\n')}
+  if(Array.isArray(t))return t;if(typeof t!=='string')return [];
+  const m=t.match(/<untrusted-data-[^>]*>\s*([\s\S]*?)\s*<\/untrusted-data-/);const x=m?m[1]:t;const i=x.indexOf('['),j=x.lastIndexOf(']');if(i<0||j<i)return [];return JSON.parse(x.slice(i,j+1))}
+$('#wave').innerHTML=Array.from({length:18},(_,i)=>`<i style="--h:${8+((i*37)%29)}px;animation-delay:${(i*83)%700}ms"></i>`).join('');
+// Level 2 = Daniel's four parts; usually 3 of 4. Every line carries a label: FACT, REPORTED, ASSUMED, PROJECTED, OPINION.
+const P={AFFECTS:'WHAT IT AFFECTS',SIDES:'WHO’S ON WHAT SIDE',STAKE:'WHAT’S AT STAKE',NEXT:'WHAT’S NEXT'};
+// The board by file count: [board width, board height, [x, y, tilt] per file].
+// 3 is the first 3-file board, unchanged. 4 and 5 keep the same scatter on a bigger board, so the view sits further back.
+const LAY={1:[1500,1900,[[440,540,-2]]],2:[1500,1900,[[40,400,-3],[840,660,2.5]]],
+ 3:[1500,1900,[[40,70,-3],[840,330,2.5],[330,1040,-1.5]]],
+ // 4 and 5 always span the screen width. Their rows sit this far apart on a tall screen and close up on a short one
+ // (never closer than the last number allows), so each folder keeps its title and preview lines in view.
+ 4:[1560,0,[[40,70,-3],[860,300,2.5],[110,1010,-1.5],[900,1250,2]],.6],
+ 5:[1580,0,[[40,70,-3],[880,300,2.5],[120,900,-1.5],[920,1160,2],[480,1740,1]],.52]};
+let BW=1500,BH=1900; // the board in use
+const FH=820,OX=310,OY=410; // closed folder height; the point each folder is tilted around
+const lab=l=>l?`<em class="lab ${esc(l)}">${esc(l)}</em>`:'';
+const pct=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+'%';
+const PIC={
+ moves:p=>{const mx=Math.max(...p.rows.map(r=>Math.abs(r[1])))||1;return p.rows.map(([t,v])=>`<div class="hb ${t===p.hot?'hot':''} ${v>0?'up':''}"><span>${esc(t)}${(p.q||[]).includes(t)?'<em class="q">?</em>':''}</span><span class="t"><i style="--w:${(Math.abs(v)/mx*100).toFixed(0)}%"></i></span><span>${pct(v)}</span></div>`).join('')},
+ compare:p=>{const mx=Math.max(...p.rows.map(r=>Math.abs(r[1])))||1;return p.rows.map(([n,v,l])=>`<div class="cmp"><span>${esc(n)} ${lab(l)}</span><div class="row"><span class="t"><i style="--w:${(Math.abs(v)/mx*100).toFixed(0)}%"></i></span><b>${pct(v)}</b></div></div>`).join('')},
+ nodes:p=>`<div class="nodes">${p.on.map(n=>`<span>${esc(n)}</span>`).join('')}</div><div class="nodes off"><em>${esc(p.off_label||'')}</em>${p.off.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`,
+ split:p=>`<div class="split"><span>${esc(p.a)}</span><i class="cut"></i><span>${esc(p.b)}</span></div><p class="splitn">${esc(p.note||'')}</p>`
+};
+const BLK=b=>b.tug?`<div class="tug"><div class="b"><span>${esc(b.tug.a)}</span>${b.tug.up.map(([t,l])=>`<i>${esc(t)} ${lab(l)}</i>`).join('')}</div><div class="s"><span>${esc(b.tug.b)}</span>${b.tug.down.map(([t,l])=>`<i>${esc(t)} ${lab(l)}</i>`).join('')}</div></div>`
+ :b.tk?`<div class="tk">${b.tk.map(t=>`<span class="${(b.me||[]).includes(t)?'me':''}">${esc(t)}</span>`).join('')}</div>`
+ :`<p class="also">${esc(b.say)} ${lab(b.lab)}</p>`;
+let B=null,FILES=[],files=[],pips=[];
+const world=$('#world');
+function render(D){
+  B=D;const M=D.hud.moves,MX=Math.max(...M.map(m=>Math.abs(m[1])))||1;
+  $('#wbars').innerHTML=M.map(([t,v])=>{const h=Math.abs(v)/MX*50;return `<span class="col ${t===D.hud.hot?'hot':''}"><i class="u" style="height:${v>0?h.toFixed(0):0}%"></i><i class="d" style="height:${v<0?h.toFixed(0):0}%"></i>${t===D.hud.hot?`<b style="top:calc(${(50+(v<0?h:-h)).toFixed(0)}% - 9px)"></b>`:''}</span>`}).join('');
+  $('#whead').textContent=D.hud.lead;$('#wworld').textContent=D.hud.world;$('#wsig').textContent=D.hud.signal;$('#asof').textContent=D.as_of;
+  FILES=D.files.slice(0,5).map(f=>({...f,x:0,y:0,r:0}));
+  world.querySelectorAll('.file').forEach(e=>e.remove());
+  world.insertAdjacentHTML('beforeend',FILES.map((f,i)=>`<div class="file" data-i="${i}" style="--r:${f.r}deg">
+  <div class="l2" aria-label="More on ${esc(f.h)}"><div class="parts" aria-label="${f.l2.length} of 4 parts">${Object.keys(P).map(p=>`<i class="${f.l2.some(x=>x[0]===p)?'on':''}">${p}</i>`).join('')}</div>${f.l2.map(([p,l,bs],k)=>`<h3>${P[p]}${lab(l)}</h3><div class="land2" style="--d:${k*.12}s">${bs.map(BLK).join('')}</div>`).join('')}<button class="back">‹ BACK</button></div>
+  <div class="page" tabindex="0" role="group" aria-label="${esc(f.h)}"><span class="tab">${esc(f.tab)}</span><span class="stain"></span><span class="pin"></span>
+  <div class="strip"><h2>${esc(f.h)}</h2></div><div class="tease" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="card land" style="--dx:-90px;--dy:70px;--dr:-7deg;--tr:-.6deg;--d:.05s">${(PIC[f.pic&&f.pic.kind]||(()=>''))(f.pic||{})}</div>
+  <div class="brief land" style="--dx:80px;--dy:50px;--dr:5deg;--d:.22s">${f.brief.map(([k,v])=>`<p><b>${esc(k)}</b>${esc(v)}</p>`).join('')}</div>
+  <div class="notes">${f.chips.map((c,k)=>`<span class="chip land" style="--dy:-60px;--dr:${k?14:-12}deg;--tr:${k?1.5:-2}deg;--d:${.38+k*.1}s">${esc(c)}</span>`).join('')}</div>
+  <button class="more">MORE ›</button>
+  <span class="stamp" aria-hidden="true">DONE</span><div class="prog"><i></i></div></div></div>`).join(''));
+  $('#pips').innerHTML=FILES.map(()=>'<i></i>').join('');
+  files=[...document.querySelectorAll('.file')];pips=[...document.querySelectorAll('#pips i')];
+}
+render(SAVED);
+
+/* ---- the camera: glide and zoom across the map ---- */
+const slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+let V={x:0,y:0,w:0,h:0},VO=V,cur=null,at=-1,lvl=1,anim=null,move=0;
+function measure(){const hb=$('#hud').getBoundingClientRect().bottom,bot=innerHeight-$('.ctl').getBoundingClientRect().top-18,band=top=>({x:innerWidth/2,y:top+(innerHeight-top-bot)/2,w:innerWidth,h:innerHeight-top-bot});V=band(hb-6);VO=band(hb-18)}
+const tf=t=>{const a=t.r*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a),[cx,cy]=t.c,B=t.v||V;return `translate(${(B.x-t.s*(cx*cs-cy*sn)).toFixed(1)}px,${(B.y-t.s*(cx*sn+cy*cs)).toFixed(1)}px) scale(${t.s.toFixed(4)}) rotate(${t.r}deg)`};
+// yarn: one strand from pin to pin in briefing order, running behind the papers (so it never crosses a title), with a
+// loop round each pin. Built from plain strokes (no filters) so the glide stays smooth on a phone.
+function yarn(P){
+  let d='',ply='',fz='',seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let k=1;k<P.length;k++){const [ax,ay]=P[k-1],[bx,by]=P[k],len=Math.hypot(bx-ax,by-ay),cx=(ax+bx)/2,cy=(ay+by)/2+len*.07,n=Math.max(2,Math.round(len/10));
+    d+=`M${ax.toFixed(0)} ${ay.toFixed(0)}Q${cx.toFixed(0)} ${cy.toFixed(0)} ${bx.toFixed(0)} ${by.toFixed(0)}`;
+    for(let j=1;j<n;j++){const t=j/n,u=1-t,x=u*u*ax+2*u*t*cx+t*t*bx,y=u*u*ay+2*u*t*cy+t*t*by;
+      let tx=2*u*(cx-ax)+2*t*(bx-cx),ty=2*u*(cy-ay)+2*t*(by-cy);const m=Math.hypot(tx,ty)||1;tx/=m;ty/=m;
+      const px=tx*.57-ty*.82,py=tx*.82+ty*.57; // the twist: short marks slanted across the strand
+      ply+=`M${(x-px*5).toFixed(1)} ${(y-py*5).toFixed(1)}L${(x+px*5).toFixed(1)} ${(y+py*5).toFixed(1)}`;
+      if(j%4===0){const sd=rnd()<.5?-1:1,q=6+rnd()*7,w=(rnd()-.5)*8;fz+=`M${(x-ty*sd*5).toFixed(1)} ${(y+tx*sd*5).toFixed(1)}l${(-ty*sd*q+tx*w).toFixed(1)} ${(tx*sd*q+ty*w).toFixed(1)}`}}}
+  const loops=P.map(([x,y])=>`M${(x-23).toFixed(0)} ${y.toFixed(0)}a23 23 0 1 0 46 0a23 23 0 1 0 -46 0`).join('');
+  $('#yarnG').innerHTML=`<path d="${d}${loops}" stroke="rgba(0,0,0,.2)" stroke-width="22" transform="translate(5,13)"/><path d="${d}${loops}" stroke="rgba(0,0,0,.34)" stroke-width="13" transform="translate(5,13)"/>
+  <path d="${fz}" stroke="#C8301F" stroke-width="1.4" opacity=".75"/><path d="${d}${loops}" stroke="#7A130D" stroke-width="13"/><path d="${d}${loops}" stroke="#CB3422" stroke-width="9.5"/>
+  <path d="${ply}" stroke="#7A130D" stroke-width="2.3" opacity=".8"/><path d="${d}" stroke="#F2705C" stroke-width="1.6" opacity=".55" transform="translate(-1.5,-2.5)"/>`;
+}
+function place(){
+  const n=files.length;if(!n)return;let [W,H,L,kmin]=LAY[n];
+  if(!H){const span=L[n-1][1]-70,k=Math.max(kmin,Math.min(1,(VO.h*W/(VO.w-14)-950)/span));L=L.map(([x,y,r])=>[x,Math.round(70+(y-70)*k),r]);H=Math.round(span*k+950)}
+  BW=W;BH=H;world.style.width=W+'px';world.style.height=H+'px';$('#route').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  // on the bigger boards a closed folder's title grows so it reads the same size as on the 3-file board
+  const s3=Math.min(VO.w/1500,VO.h/1900),sN=Math.min((VO.w-14)/W,VO.h/H);
+  world.style.setProperty('--tf',(n>3?Math.max(52,Math.min(84,Math.round(52*s3/sN))):52)+'px');
+  const P=files.map((e,k)=>{const [x,y,r]=L[k],a=r*Math.PI/180;Object.assign(FILES[k],{x,y,r});
+    e.style.left=x+'px';e.style.top=y+'px';e.style.setProperty('--r',r+'deg');e.style.setProperty('--fh',[850,800,816,830,806][k]+'px'); // the first board's slightly uneven folders
+    const st=e.querySelector('.strip');e.querySelector('.tease').style.top=Math.max(210,st.offsetTop+st.offsetHeight+14)+'px';
+    return [x+OX+OY*Math.sin(a),y+OY-OY*Math.cos(a)]});
+  yarn(P);
+}
+const overview=()=>({c:[BW/2,BH/2],s:Math.min((VO.w-(files.length>3?14:0))/BW,VO.h/BH),r:0,v:VO});
+// a folder's height once unfolded (measured without showing it)
+const openH=e=>{const was=e.classList.contains('open');if(!was)e.classList.add('open');const h=e.offsetHeight;if(!was)e.classList.remove('open');return h};
+const along=(i,dy,extra=0)=>{const f=FILES[i],a=f.r*Math.PI/180;return [f.x+OX-dy*Math.sin(a),f.y+OY+dy*Math.cos(a)+extra]};
+const l2T=i=>{const e=files[i],h=openH(e),h2=e.querySelector('.l2').offsetHeight;return {c:along(i,h-OY-50+h2/2,10),s:Math.min(V.w/(800+44),V.h/(h2+70)),r:-FILES[i].r}};
+const fileT=i=>{const h=openH(files[i]);return {c:along(i,h/2-16-OY),s:Math.min(V.w/(620+44),V.h/(h+80)),r:-FILES[i].r}};
+function cam(t){
+  const me=++move;if(anim){anim.cancel();anim=null}
+  return new Promise(res=>{
+    if(!cur||!slow){world.style.transform=tf(t);cur=t;res(true);return}
+    const far=Math.hypot(t.c[0]-cur.c[0],t.c[1]-cur.c[1])>300&&Math.abs(t.s-cur.s)<.08;
+    const mid={c:[(cur.c[0]+t.c[0])/2,(cur.c[1]+t.c[1])/2],s:Math.min(cur.s,t.s)*.68,r:(cur.r+t.r)/2,v:t.v};
+    const kf=far?[{transform:tf(cur)},{transform:tf(mid)},{transform:tf(t)}]:[{transform:tf(cur)},{transform:tf(t)}];
+    world.style.transform=tf(cur);
+    anim=world.animate(kf,{duration:far?1500:1100,easing:'cubic-bezier(.62,0,.2,1)',fill:'forwards'});
+    anim.onfinish=()=>{if(me!==move)return;world.style.transform=tf(t);anim.cancel();anim=null;cur=t;res(true)};
+    anim.oncancel=()=>res(false);
+    cur=t; // a cut-short move restarts from the target; fine for a mock
+  })}
+const clear=()=>files.forEach(f=>f.classList.remove('here','two','at2'));
+// fold every open folder except the one we are heading to
+const shut=keep=>files.forEach((f,k)=>{if(k===keep||!f.classList.contains('open')||f.classList.contains('shut'))return;
+  f.classList.add('shut');setTimeout(()=>{if(f.classList.contains('shut'))f.classList.remove('open','shut')},slow?280:0)});
+async function goFile(i){sfx(Math.random()<.5?'open':'file',.45);document.body.classList.add('f');at=i;lvl=1;$('#map').classList.add('on');clear();shut(i);files[i].classList.remove('shut');
+  const ok=await cam(fileT(i));if(ok&&at===i&&lvl===1){files[i].classList.add('open','here');sfx('paper',.6);sfx('chirps',.22)}return ok}
+async function goL2(i){sfx('turn',.6);sfx('whirr',.3);at=i;lvl=2;files[i].classList.add('two');const me=run;const ok=await cam(l2T(i));if(ok&&at===i&&lvl===2){files[i].classList.add('at2');deep(i,me)}return ok}
+// level 2: Betty's "going deeper" line for that file (slot <briefing>-<n>-deep), only if one was recorded
+async function deep(i,me){const k=(i+1)+'-deep';if(!CLIP[k]||me!==run)return;hear();document.body.classList.add('talk');window.__voice.said.push(k);await say(k);if(me===run)document.body.classList.remove('talk')}
+async function goMap(){measure();sfx('close',.4);document.body.classList.remove('f');at=-1;lvl=1;$('#map').classList.remove('on');clear();shut(-1);return cam(overview())}
+world.addEventListener('click',e=>{const f=e.target.closest('.file');if(!f)return;const i=+f.dataset.i;
+  if(e.target.closest('.more')){stop();goL2(i);return}
+  if(e.target.closest('.back')){stop();goFile(i);return}
+  if(i===at)return;tapFile(i)});
+world.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=e.target.closest('.file');if(f)tapFile(+f.dataset.i)}});
+$('#map').onclick=()=>{stop();goMap()};
+// refit: re-measure whenever the screen box changes (phone toolbars, the viewer resizing the page after it loads,
+// coming back from another app). Checked on every resize signal and twice a second; only acts when something moved.
+let FITK='';
+function refit(){const k=innerWidth+'x'+innerHeight+'x'+Math.round($('#hud').getBoundingClientRect().bottom)+'x'+Math.round($('.ctl').getBoundingClientRect().top);
+  if(k===FITK)return;if(anim){FITK='';return}FITK=k;measure();place();cur=at<0?overview():lvl===2?l2T(at):fileT(at);world.style.transform=tf(cur)}
+addEventListener('resize',refit);addEventListener('pageshow',refit);document.addEventListener('visibilitychange',refit);
+if(window.visualViewport)visualViewport.addEventListener('resize',refit);
+try{new ResizeObserver(refit).observe(document.documentElement)}catch(e){}
+setInterval(refit,500);
+
+/* ---- the voice: Betty's clips for this briefing (welcome + one per file); the timer covers any clip that is missing ---- */
+let MCP=null;const CLIP={},AU=new Audio();AU.preload='auto';window.__voice={CLIP,AU,said:[],fx:[]};
+const VSET=new Set();
+const vs=t=>{const h=$('#wave').parentNode.querySelector('.ht');if(h)h.textContent=t?'VOICE · '+t:'VOICE'};
+let VLOAD=null;
+function loadVoice(id){VLOAD=loadVoice2(id);return VLOAD}
+async function loadVoice2(id){
+  if(!MCP||!id){vs('OFF');return}
+  vs('LOADING');
+  try{const r=await MCP.callTool('Supabase','execute_sql',{project_id:PID,query:`select id,slot,n_chunks from hub_audio where kind='bvoice' and (slot like 'welcome%' or slot like 'next-%' or slot like '${id.replace(/[^\w-]/g,'')}-%') order by made_at desc`},{cache:false});
+    const pri=a=>a.slot.startsWith('welcome')?0:a.slot.endsWith('-1')&&!a.slot.startsWith('next')?1:a.slot.startsWith('next')?2:3;
+    const rows=rowsOf(r).sort((x,y)=>pri(x)-pri(y));
+    if(!rows.length){vs('NONE');return}
+    const WK=rows.filter(a=>a.slot.startsWith('welcome'));const pick=WK[Math.floor(Math.random()*WK.length)];
+    for(const a of rows.filter(a=>!a.slot.startsWith('welcome')||a===pick)){const slot=a.slot.startsWith('welcome')?'welcome':a.slot.startsWith(id+'-')?a.slot.slice(id.length+1):a.slot;if(VSET.has(a.slot)||!(+a.n_chunks>0)||+a.n_chunks>20)continue;VSET.add(a.slot);
+      const parts=[];for(let i=0;i<+a.n_chunks;i++){const q=await MCP.callTool('Supabase','execute_sql',{project_id:PID,query:`select b64 from hub_audio_chunk where audio_id=${+a.id} and i=${i}`},{cache:{staleTime:10*60e3,gcTime:7*864e5}});
+        const b=(rowsOf(q)[0]||{}).b64;if(!b)throw 0;const bin=atob(b),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);parts.push(u)}
+      CLIP[slot]=URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'}));clipMeta(CLIP[slot])}
+    $('#wave').classList.toggle('ready',!!CLIP['1']);vs(Object.keys(CLIP).length?'':'OFF')}catch(e){vs('OFF')}
+}
+/* ---- Betty's quips: a bank in the hub (kind 'bquip', slot = moment key like A-1, C-MARKETS-bad-2).
+   New lines added there show up here with no page change. Never the same line twice in a row per moment. ---- */
+const QB={},QURL={},QGET={};
+const qLast=()=>{try{return JSON.parse(localStorage.getItem('bq-last')||'{}')}catch(e){return {}}};
+const qSave=o=>{try{localStorage.setItem('bq-last',JSON.stringify(o))}catch(e){}};
+async function loadQuips(){if(!MCP)return;try{
+  const r=await MCP.callTool('Supabase','execute_sql',{project_id:PID,query:"select id,slot,n_chunks from hub_audio where kind='bquip' order by id"},{cache:false});
+  for(const a of rowsOf(r)){if(!(+a.n_chunks>0)||+a.n_chunks>20)continue;const m=a.slot.replace(/-\d+$/,'');(QB[m]=QB[m]||[]).push(a)}
+  // fetch one pick per moment this briefing can use, so the first quip is instant
+  const need=['A','B','D','E','F','G',...FILES.map(qKey)];for(const m of new Set(need))qNext(m)}catch(e){}}
+function qFetch(a){if(QURL[a.slot])return Promise.resolve(QURL[a.slot]);if(QGET[a.slot])return QGET[a.slot];
+  return QGET[a.slot]=(async()=>{const parts=[];for(let i=0;i<+a.n_chunks;i++){const q=await MCP.callTool('Supabase','execute_sql',{project_id:PID,query:`select b64 from hub_audio_chunk where audio_id=${+a.id} and i=${i}`},{cache:{staleTime:10*60e3,gcTime:7*864e5}});
+    const b=(rowsOf(q)[0]||{}).b64;if(!b)throw 0;const bin=atob(b),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);parts.push(u)}
+    const qu=QURL[a.slot]=URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'}));clipMeta(qu);return qu})().catch(()=>{delete QGET[a.slot];return null})}
+const QPICK={};
+function qNext(m){const L=QB[m];if(!L||!L.length)return;const last=qLast()[m];const pool=L.length>1?L.filter(a=>a.slot!==last):L;
+  const a=pool[Math.floor(Math.random()*pool.length)];QPICK[m]=a;qFetch(a)}
+// the moment key for a file's lead-in: tab's second word + mood (C-MARKETS-bad). No mood = no C line (never guess one)
+const qKey=f=>{const w=((f.tab||'').split('·')[1]||'').trim().toUpperCase();return f.mood==='good'||f.mood==='bad'?`C-${w}-${f.mood}`:''};
+// play a quip for a moment; waits up to 'ms' for its audio, else skips. Resolves when done (or at once if none)
+async function quip(m,ms=1500){const a=m&&QPICK[m];if(!a)return false;const me=run;const u=await Promise.race([qFetch(a),wait(ms).then(()=>null)]);if(!u||me!==run)return false;
+  CLIP['q:'+m]=u;const o=qLast();o[m]=a.slot;qSave(o);qNext(m);window.__voice.said.push(a.slot);await say('q:'+m);return true}
+const hasNoLead=f=>(f.chips||[]).some(c=>/\?\s*no lead/i.test(c));
+// welcome: once, on entering
+let greeting=false;
+async function greet(){for(let k=0;k<60&&!CLIP.welcome&&run===0;k++)await wait(200);if(run>0||!CLIP.welcome)return;greeting=true;const me=run;const w=say('welcome');if(w){await w}
+  let seen=null;try{seen=localStorage.getItem('bq-seen');localStorage.setItem('bq-seen',B.id)}catch(e){}
+  if(me===run&&greeting&&seen===B.id)await quip('G');greeting=false}
+// the VOICE panel: bars follow her actual voice (loudness by pitch band), flat when she is quiet
+let ACX=null,AN=null,BINS=null,VG=null,fadeT=0;
+function measureAll(){for(const u of Object.values(CLIP))if(typeof u==='string'&&u.startsWith('blob:'))clipMeta(u);for(const u of Object.values(QURL))clipMeta(u)}
+function hear(){try{if(!ACX){setTimeout(measureAll,50);const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ACX=new C();const src=ACX.createMediaElementSource(AU);VG=ACX.createGain();src.connect(VG);AN=ACX.createAnalyser();AN.fftSize=64;AN.smoothingTimeConstant=.55;VG.connect(AN);AN.connect(ACX.destination);BINS=new Uint8Array(AN.frequencyBinCount);$('#wave').classList.add('live');requestAnimationFrame(bars);room()}if(ACX.state!=='running')ACX.resume()}catch(e){}}
+const BARS=[...document.querySelectorAll('#wave i')];
+function bars(){if(AN){AN.getByteFrequencyData(BINS);const on=!AU.paused;if(AMB&&on!==ambOn){ambOn=on;AMB.gain.setTargetAtTime(on?.5:1,ACX.currentTime,.25)}BARS.forEach((b,k)=>{const v=on?BINS[1+Math.floor(k*14/BARS.length)]/255:0;b.style.height=(3+v*v*22).toFixed(1)+'px';b.style.opacity=on?(.45+v*.55).toFixed(2):''})}requestAnimationFrame(bars)}
+/* ---- the room: recorded control-room sounds from the hub (kind 'bsfx'; newest row per slot wins, so a sound can be
+   swapped with no page change). 'room' loops quietly; open / file / chirps / whirr / close play on moves. All dip under Betty. ---- */
+let AMB=null,ambOn=null,roomSrc=null;const SFX={};
+function room(){if(!ACX)return;try{if(!AMB){AMB=ACX.createGain();AMB.gain.value=1;AMB.connect(ACX.destination);window.__voice.amb=AMB;
+    document.addEventListener('visibilitychange',()=>AMB.gain.setTargetAtTime(document.hidden?0:(AU.paused?1:.5),ACX.currentTime,.2))}
+  if(!roomSrc&&ROOMBYTES){roomSrc=1;ROOMBYTES.then(b=>b&&new Promise((ok,no)=>ACX.decodeAudioData(b.slice(0),ok,no))).then(buf=>{if(!buf){roomSrc=null;return}
+    const src=ACX.createBufferSource();src.buffer=buf;src.loop=true;const g=ACX.createGain();g.gain.value=0;g.gain.setTargetAtTime(.2,ACX.currentTime,.15);src.connect(g);g.connect(ACX.destination);src.start();roomSrc=src;window.__voice.room=g;
+    document.addEventListener('visibilitychange',()=>g.gain.setTargetAtTime(document.hidden?0:.2,ACX.currentTime,.2))}).catch(()=>{roomSrc=null})}}catch(e){}}
+// the room loop's bytes: fetched as soon as the page has the hub, before you tap in
+let ROOMBYTES=null;
+function fetchRoom(){ROOMBYTES=(async()=>{try{const r=await MCP.callTool('Supabase','execute_sql',{project_id:PID,query:"select id,n_chunks from hub_audio where kind='bsfx' and slot='room' order by id desc limit 1"},{cache:false});
+  const a=rowsOf(r)[0];if(!a||!(+a.n_chunks>0)||+a.n_chunks>20)return null;const parts=[];let len=0;
+  for(let i=0;i<+a.n_chunks;i++){const q=await MCP.callTool('Supabase','execute_sql',{project_id:PID,query:`select b64 from hub_audio_chunk where audio_id=${+a.id} and i=${i}`},{cache:{staleTime:10*60e3,gcTime:7*864e5}});
+    const b=(rowsOf(q)[0]||{}).b64;if(!b)return null;const bin=atob(b),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);parts.push(u);len+=u.length}
+  const all=new Uint8Array(len);let o=0;for(const u of parts){all.set(u,o);o+=u.length}if(ACX)setTimeout(room,0);return all.buffer}catch(e){return null}})();if(ACX)room()}
+function sfx(n,v){try{const K=Object.keys(SFX).filter(k=>k===n||new RegExp('^'+n+'\\d+$').test(k));if(K.length)n=K[Math.floor(Math.random()*K.length)];if(!AMB||!SFX[n]||document.hidden)return;const s=ACX.createBufferSource();s.buffer=SFX[n];const g=ACX.createGain();g.gain.value=v||.45;s.connect(g);g.connect(AMB);s.start();window.__voice.fx.push(n)}catch(e){}}
+async function loadSfx(){if(!MCP)return;try{
+  const r=await MCP.callTool('Supabase','execute_sql',{project_id:PID,query:"select id,slot,n_chunks from hub_audio where kind='bsfx' order by id"},{cache:false});
+  const by={};for(const a of rowsOf(r))if(a.slot!=='room'&&+a.n_chunks>0&&+a.n_chunks<=20)by[a.slot]=a;
+  for(const a of Object.values(by)){const parts=[];let len=0;for(let i=0;i<+a.n_chunks;i++){const q=await MCP.callTool('Supabase','execute_sql',{project_id:PID,query:`select b64 from hub_audio_chunk where audio_id=${+a.id} and i=${i}`},{cache:{staleTime:10*60e3,gcTime:7*864e5}});
+      const b=(rowsOf(q)[0]||{}).b64;if(!b)throw 0;const bin=atob(b),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);parts.push(u);len+=u.length}
+    const all=new Uint8Array(len);let o=0;for(const u of parts){all.set(u,o);o+=u.length}
+    for(let k=0;k<600&&!ACX;k++)await wait(500); if(!ACX)return;   // decoding needs the sound system, which starts on the first tap
+    SFX[a.slot]=await new Promise((ok,no)=>ACX.decodeAudioData(all.buffer,ok,no));room()}}catch(e){}}
+// a tiny silent sound, played inside the tap: phones then let the same player speak later
+const HUSH='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+function unlock(){try{if(!AU.src||AU.src===location.href){AU.src=HUSH}AU.muted=false;const p=AU.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+// play one clip; resolves when it ends (or is stopped). null when there is no clip
+/* each clip's dead air and loudness, measured once: skip the silence at the start, end at the last word,
+   and play every clip at about the same loudness so quips and file lines sit together */
+const META={},METAP={};
+function clipMeta(u){if(METAP[u])return METAP[u];if(!ACX)return Promise.resolve(null);
+  return METAP[u]=fetch(u).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ACX.decodeAudioData(b,ok,no))).then(buf=>{
+    const d=buf.getChannelData(0),sr=buf.sampleRate,th=.02;let a=0,z=d.length-1;while(a<d.length&&Math.abs(d[a])<th)a++;while(z>a&&Math.abs(d[z])<th)z--;
+    let sum=0,n=0;for(let i=a;i<=z;i+=4){sum+=d[i]*d[i];n++}const rms=Math.sqrt(sum/Math.max(n,1));
+    return META[u]={lead:Math.max(0,a/sr-.04),end:Math.min(buf.duration,z/sr+.12),gain:Math.min(1.6,Math.max(.6,.085/Math.max(rms,1e-4)))}}).catch(()=>null)}
+function say(key,onlen){const u=CLIP[key];if(!u)return null;if(/^\d+$/.test(key)){const h=$('#wave').parentNode.querySelector('.ht');if(h&&/NONE/.test(h.textContent))vs('')}
+  const m=META[u];if(!m)clipMeta(u);
+  return new Promise(res=>{let done=false,cut=0;const fin=()=>{if(done)return;done=true;clearTimeout(cut);AU.onended=AU.onerror=AU.onpause=AU.onplaying=null;res(true)};
+    AU.onended=AU.onerror=fin;AU.onpause=()=>{if(!AU.ended)fin()};
+    AU.onloadedmetadata=()=>{if(m&&m.lead)try{AU.currentTime=m.lead}catch(e){}onlen&&onlen((m?m.end-m.lead:AU.duration))};
+    // finish at the last word, not after the trailing silence
+    AU.onplaying=()=>{if(m&&!cut)cut=setTimeout(fin,Math.max(0,(m.end-AU.currentTime)*1000))};
+    fadeT++;if(VG){VG.gain.cancelScheduledValues(ACX.currentTime);VG.gain.setValueAtTime(m?m.gain:1,ACX.currentTime)}AU.src=u;const p=AU.play();if(p&&p.catch)p.catch(fin)})}
+/* ---- the briefing ---- */
+let run=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',STOP='<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>';
+function hush(){if(AU.paused)return 0;if(!VG||!ACX){try{AU.pause()}catch(e){}return 0}
+  const t=++fadeT;VG.gain.cancelScheduledValues(ACX.currentTime);VG.gain.setTargetAtTime(0,ACX.currentTime,.06);
+  setTimeout(()=>{if(t===fadeT)try{AU.pause()}catch(e){}},230);return 240}
+let HUSHED=0;
+function stop(){run++;HUSHED=hush();document.body.classList.remove('talk');$('#go').innerHTML=PLAY;$('#go').setAttribute('aria-label','Start briefing');pips.forEach(p=>p.classList.remove('cur'));
+  files.forEach(f=>{const b=f.querySelector('.prog i');b.style.transition='none';b.style.width='0'});
+  const d=files.filter(f=>f.classList.contains('done')).length;$('#st').textContent=d===FILES.length?'Briefing complete':d?'Continue briefing':'Start briefing'}
+async function start(){
+  const me=++run;$('#go').innerHTML=STOP;$('#go').setAttribute('aria-label','Stop briefing');
+  if(files.every(f=>f.classList.contains('done'))){files.forEach(f=>f.classList.remove('done'));pips.forEach(p=>p.classList.remove('on'))}
+  // the welcome plays from the tap itself (phones only allow sound that starts from a tap), then the files follow
+  hear();if(!CLIP['1'])unlock();
+  if(greeting){try{AU.pause()}catch(e){}greeting=false}
+  if(!CLIP['1']&&VLOAD){$('#st').textContent='Loading voice';await Promise.race([VLOAD,wait(8000)]);if(me!==run)return}
+  let first=true;
+  for(let i=0;i<FILES.length;i++){
+    if(files[i].classList.contains('done'))continue;
+    $('#st').textContent=`File ${i+1} of ${FILES.length}`;pips[i].classList.add('cur');
+    // between files: a short line while the view glides ("Next up", "Moving on", "Final file")
+    const last=i===FILES.length-1&&FILES.length>2&&!first,ck=qKey(FILES[i]);
+    let tr=null;if(last)tr=say('next-last');else if(ck&&QPICK[ck])tr=quip(ck);else if(!first)tr=say('next-'+(1+((i-1)%3)));first=false;
+    const gf=goFile(i);if(tr)await tr;else await gf;if(me!==run)return;
+    document.body.classList.add('talk');
+    const bar=files[i].querySelector('.prog i');
+    const v=say(String(i+1),d=>{if(isFinite(d)){bar.style.transition=`width ${d.toFixed(2)}s linear`;bar.style.width='100%'}});
+    await gf;if(me!==run)return;
+    if(v){await v}else{noVoice(i);bar.style.transition='width 5s linear';bar.style.width='100%';await wait(5100)}
+    if(me!==run)return;
+    document.body.classList.remove('talk');files[i].classList.add('done');pips[i].classList.remove('cur');pips[i].classList.add('on');
+    if(hasNoLead(FILES[i])){await quip('E');if(me!==run)return}
+    await wait(750);if(me!==run)return;
+  }
+  const g=goMap();await quip('F');await g;if(me!==run)return;stop();
+}
+// a file with no recorded voice: say so on screen instead of going quiet
+function noVoice(i){vs('NONE');$('#st').textContent=`File ${i+1} · no voice yet`}
+// tap one file: Betty reacts (A first look, B skipped ahead, D seen it), then reads that file
+async function tapFile(i){stop();const me=run;hear();if(HUSHED){await wait(HUSHED);if(me!==run)return}else unlock();
+  const next=files.findIndex(f=>!f.classList.contains('done')),m=files[i].classList.contains('done')?'D':next>=0&&i>next?'B':'A';
+  const q=quip(m,900);const gf=goFile(i);if(await q)await wait(0);else await gf;if(me!==run)return;
+  $('#st').textContent=`File ${i+1} of ${FILES.length}`;pips[i].classList.add('cur');document.body.classList.add('talk');
+  const bar=files[i].querySelector('.prog i');
+  const v=say(String(i+1),d=>{if(isFinite(d)){bar.style.transition=`width ${d.toFixed(2)}s linear`;bar.style.width='100%'}});
+  if(!v){document.body.classList.remove('talk');pips[i].classList.remove('cur');noVoice(i);return}
+  await v;if(me!==run)return;
+  document.body.classList.remove('talk');files[i].classList.add('done');pips[i].classList.remove('cur');pips[i].classList.add('on');
+  if(hasNoLead(FILES[i]))await quip('E');if(me===run)stop()}
+$('#go').onclick=()=>{$('#go').getAttribute('aria-label')==='Stop briefing'?stop():start()};
+measure();place();cam(overview());
+
+// switch the board to another brief: stop, drop that brief's file clips, load the new one's voice
+const silent=n=>{$('#silent').hidden=n>0};
+function swapTo(x){stop();for(const k of Object.keys(CLIP))if(/^\d+(-deep)?$/.test(k))delete CLIP[k];for(const v of [...VSET])if(!/^(welcome|next-)/.test(v))VSET.delete(v);
+  files.forEach(f=>f.classList.remove('done'));render(x.d);place();cur=null;cam(overview());silent(x.clips);$('#st').textContent='Start briefing';loadVoice(x.d.id)}
+// newest briefing from the hub; keeps the saved copy if the hub can't be reached
+const src=(k,t)=>{const e=$('#src');e.textContent=t;e.className='tag '+k};
+(async()=>{try{const C=window.claude;if(!C||!C.use)return;const mcp=await C.use('mcp').catch(()=>null);if(!mcp)return;MCP=mcp;
+  // the newest briefs, each with how many of its file lines have Betty's voice
+  const r=await mcp.callTool('Supabase','execute_sql',{project_id:PID,query:"select b.data, (select count(*) from hub_audio a where a.kind='bvoice' and a.slot ~ ('^'||(b.data->>'id')||'-[0-9]+$')) clips from briefings b where replaced_by is null order by made_at desc limit 4"},{cache:false});
+  const R=rowsOf(r).map(x=>({d:typeof x.data==='string'?JSON.parse(x.data):x.data,clips:+x.clips})).filter(x=>x.d&&Array.isArray(x.d.files)&&x.d.files.length);
+  const top=R[0];
+  if(top){if(top.d.id!==B.id&&run===0&&at<0){render(top.d);place();cur=null;cam(overview())}src('live','LIVE');silent(top.clips)
+    // newest brief has no voice yet: offer the last one that does
+    const voiced=R.find(x=>x.clips>0);
+    if(!top.clips&&voiced){const sw=$('#swap');let onVoiced=false;
+      const lab=()=>{sw.textContent=onVoiced?'Newest brief':'Voiced brief';sw.setAttribute('aria-label',onVoiced?'Show the newest brief':'Show the last brief with voice')};lab();sw.hidden=false;
+      sw.onclick=()=>{onVoiced=!onVoiced;swapTo(onVoiced?voiced:top);lab()}}}
+  fetchRoom();loadVoice(B.id);(async()=>{for(let k=0;k<60&&!CLIP.welcome;k++)await wait(200);loadQuips();loadSfx()})();
+}catch(e){}})();
+
+// opening: lock, then the ring opens onto the room
+const boot=$('#boot');let gone=false;
+const end=()=>{if(gone)return;gone=true;boot.remove()};
+const reveal=()=>{if(gone)return;boot.classList.add('rev');const R=Math.hypot(innerWidth,innerHeight),t0=performance.now();
+  const step=t=>{if(gone)return;const k=Math.min(1,(t-t0)/650),e=k*k*(3-2*k);boot.style.setProperty('--r',(42+e*(R-42)).toFixed(1)+'px');k<1?requestAnimationFrame(step):end()};
+  requestAnimationFrame(step)};
+boot.onclick=()=>{if(boot.classList.contains('rev'))return end();hear();if(!CLIP.welcome)unlock();reveal();greet()};
+
+}
+</script>
+</body>
+</html>
