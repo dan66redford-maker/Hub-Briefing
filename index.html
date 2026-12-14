@@ -61,8 +61,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 <style>
 #cam{position:fixed;inset:0;overflow:hidden;background:#090C0B}
 #world{position:absolute;left:0;top:0;width:1500px;height:2100px;transform-origin:0 0;will-change:transform;
-  background:radial-gradient(ellipse 60% 40% at 92% 4%,rgba(255,176,90,.2),transparent 70%),
-  linear-gradient(rgba(61,224,255,.07) 2px,transparent 2px) 0 0/100px 100px,linear-gradient(90deg,rgba(61,224,255,.07) 2px,transparent 2px) 0 0/100px 100px,#0B100F}
+  background:radial-gradient(ellipse 60% 40% at 92% 4%,rgba(255,176,90,.2),transparent 70%)}
+#world::before{content:'';position:absolute;inset:-4000px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(61,224,255,.07) 2px,transparent 2px) 0 0/100px 100px,linear-gradient(90deg,rgba(61,224,255,.07) 2px,transparent 2px) 0 0/100px 100px,#0B100F}
 #route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .file .stamp{pointer-events:none}
 /* On the board every file is a closed folder of one size (as in the first 3-file board). It unfolds when the view arrives. */
@@ -251,7 +251,7 @@ header h1 svg{width:20px;height:20px;fill:none;stroke:var(--cy);stroke-width:1.8
 #map{margin-left:auto;min-width:64px;height:44px;border:1.5px solid var(--cy);border-radius:6px;color:var(--cy);font:700 13px 'Space Mono',monospace;letter-spacing:.06em;visibility:hidden}
 #map.on{visibility:visible}
 .foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#swap{min-height:40px;padding:0 14px;border:1.5px solid var(--amb);border-radius:20px;background:transparent;color:var(--amb);font:700 12px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+#swap{min-height:32px;padding:0 2px;border:0;background:none;color:var(--cy);font:700 11px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 #swap[hidden]{display:none}
 </style>
 <div class="ctl"><div class="in"><button id="go" aria-label="Start briefing"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><div><div id="st">Start briefing</div><div class="pips" id="pips"></div></div><button id="map">MAP</button></div>
@@ -545,7 +545,7 @@ $('#go').onclick=()=>{$('#go').getAttribute('aria-label')==='Stop briefing'?stop
 measure();place();cam(overview());
 
 // switch the board to another brief: stop, drop that brief's file clips, load the new one's voice
-const silent=n=>{$('#silent').hidden=n>0};
+const silent=n=>{$('#silent').hidden=n>0||!$('#swap').hidden};
 function swapTo(x){stop();for(const k of Object.keys(CLIP))if(/^\d+(-deep)?$/.test(k))delete CLIP[k];for(const v of [...VSET])if(!/^(welcome|next-)/.test(v))VSET.delete(v);
   files.forEach(f=>f.classList.remove('done'));render(x.d);place();cur=null;cam(overview());silent(x.clips);$('#st').textContent='Start briefing';loadVoice(x.d.id)}
 // newest briefing from the hub; keeps the saved copy if the hub can't be reached
@@ -559,7 +559,7 @@ const src=(k,t)=>{const e=$('#src');e.textContent=t;e.className='tag '+k};
     // newest brief has no voice yet: offer the last one that does
     const voiced=R.find(x=>x.clips>0);
     if(!top.clips&&voiced){const sw=$('#swap');let onVoiced=false;
-      const lab=()=>{sw.textContent=onVoiced?'Newest brief':'Voiced brief';sw.setAttribute('aria-label',onVoiced?'Show the newest brief':'Show the last brief with voice')};lab();sw.hidden=false;
+      const lab=()=>{sw.textContent=onVoiced?'\u25C0 Newest':'\u25B6 Last voiced';sw.setAttribute('aria-label',onVoiced?'Show the newest brief':'Show the last brief with voice')};lab();sw.hidden=false;$('#silent').hidden=true;
       sw.onclick=()=>{onVoiced=!onVoiced;swapTo(onVoiced?voiced:top);lab()}}}
   fetchRoom();loadVoice(B.id);(async()=>{for(let k=0;k<60&&!CLIP.welcome;k++)await wait(200);loadQuips();loadSfx()})();
 }catch(e){}})();
@@ -574,11 +574,11 @@ boot.onclick=()=>{if(boot.classList.contains('rev'))return end();hear();if(!CLIP
 
 }
 </script>
-<style>#alerts{min-height:40px;padding:0 14px;border:1.5px solid var(--cy);border-radius:20px;background:transparent;color:var(--cy);font:700 12px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase}#alerts[hidden]{display:none}</style>
+<style>#alerts{min-height:32px;padding:0 2px;border:0;background:none;color:var(--cy);font:700 11px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}#alerts[hidden]{display:none}</style>
 <script>/* app notifications: one tap, only in the home-screen app */
 (()=>{const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(!app||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;
-const b=document.createElement('button');b.id='alerts';b.type='button';b.textContent='Alerts';
+const b=document.createElement('button');b.id='alerts';b.type='button';b.textContent='● Alerts';
 const k=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function on(){b.textContent='…';try{
   const ok=await Notification.requestPermission();if(ok!=='granted'){b.textContent='Alerts off';return}
@@ -589,10 +589,10 @@ async function on(){b.textContent='…';try{
   reg.showNotification('Alerts are on',{body:"You'll get one of these when a brief is ready.",icon:'icon-192.png',tag:'brief'});b.hidden=true}
   catch(e){b.textContent='Try again'}}
 b.onclick=on;
-addEventListener('load',async()=>{const f=document.querySelector('.foot');if(!f)return;
+addEventListener('load',async()=>{const src=document.querySelector('#src');if(!src)return;
   let done=false;try{done=Notification.permission==='granted'&&!!(await (await navigator.serviceWorker.ready).pushManager.getSubscription())}catch(_){}
   if(done){/* keep the saved phone fresh */try{const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();fetch('https://hpnwaatrwnichnglgygd.supabase.co/functions/v1/briefing-push?sub=1',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)})}catch(_){}return}
-  f.appendChild(b)})})();
+  src.before(b)})})();
 </script>
 </body>
 </html>
