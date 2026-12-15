@@ -18,7 +18,11 @@ const mcp={async callTool(sv,tl,a){if(sv!=='Supabase'){const e=new Error('Works 
   watchTool_unused(sv,tl,a,cb,o){const go=async()=>{try{const p=await post(a.query);try{localStorage.setItem(KEY,JSON.stringify(p))}catch(_){}cb({type:'data',result:{payload:p}})}
       catch(e){let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch(_){}if(p)cb({type:'data',result:{payload:p}});else cb({type:'error',error:{message:'No signal and nothing saved yet'}})}};
     go();setInterval(go,(o&&o.refetchInterval)||300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()})}};
-window.claude={use:async n=>n==='mcp'?mcp:null}}
+window.claude={use:async n=>n==='mcp'?mcp:null};
+/* Dec 15: answers to calls save through ops-answer; this phone must be approved once on the floor in Claude */
+const ANS="https://hpnwaatrwnichnglgygd.supabase.co/functions/v1/ops-answer";const devKey=()=>{let k=null;try{k=localStorage.getItem('ops-device')}catch(_){}if(!k||!/^[0-9a-f]{64}$/.test(k)){const b=new Uint8Array(32);crypto.getRandomValues(b);k=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('ops-device',k)}catch(_){}}return k};
+window.__OPSWRITE=async(ids,answer)=>{const r=await fetch(ANS,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:devKey(),ids,answer})});let j={};try{j=await r.json()}catch(_){}
+  if(j.needs_link){const e=new Error('approve this phone');e.code='needs_link';e.linkCode=j.code;throw e}if(!r.ok||!j.ok)throw new Error(j.error||('save '+r.status));return j}}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));
 </script>
 

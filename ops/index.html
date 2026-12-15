@@ -18,7 +18,11 @@ const mcp={async callTool(sv,tl,a){if(sv!=='Supabase'){const e=new Error('Works 
   watchTool(sv,tl,a,cb,o){const go=async()=>{try{const p=await post(a.query);try{localStorage.setItem(KEY,JSON.stringify(p))}catch(_){}cb({type:'data',result:{payload:p}})}
       catch(e){let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch(_){}if(p)cb({type:'data',result:{payload:p}});else cb({type:'error',error:{message:'No signal and nothing saved yet'}})}};
     go();setInterval(go,(o&&o.refetchInterval)||300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()})}};
-window.claude={use:async n=>n==='mcp'?mcp:null}}
+window.claude={use:async n=>n==='mcp'?mcp:null};
+/* Dec 15: answers to calls save through ops-answer; this phone must be approved once on the floor in Claude */
+const ANS="https://hpnwaatrwnichnglgygd.supabase.co/functions/v1/ops-answer";const devKey=()=>{let k=null;try{k=localStorage.getItem('ops-device')}catch(_){}if(!k||!/^[0-9a-f]{64}$/.test(k)){const b=new Uint8Array(32);crypto.getRandomValues(b);k=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('ops-device',k)}catch(_){}}return k};
+window.__OPSWRITE=async(ids,answer)=>{const r=await fetch(ANS,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:devKey(),ids,answer})});let j={};try{j=await r.json()}catch(_){}
+  if(j.needs_link){const e=new Error('approve this phone');e.code='needs_link';e.linkCode=j.code;throw e}if(!r.ok||!j.ok)throw new Error(j.error||('save '+r.status));return j}}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));
 </script>
 
@@ -58,6 +62,7 @@ h2 em{font-style:normal;font-weight:500}
 .dial .c b{font-size:44px;font-weight:700}.dial .c svg{width:46px;height:46px}
 .say b{display:block;font-size:24px;font-weight:650;line-height:1.15;text-wrap:balance}
 .say span{display:block;color:var(--mute);font-size:14px;margin-top:6px}
+#calls-say{color:var(--pipe);font-weight:600;margin-top:4px;cursor:pointer}#calls-say:empty{display:none}
 .row{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
 .row>i{width:14px;height:14px;border-radius:50%}
@@ -146,8 +151,54 @@ h2 em{font-style:normal;font-weight:500}
 .why{margin:0;font-size:15px}
 .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:14px}
 .facts dt{color:var(--mute)}.facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
-.ask{display:flex;flex-direction:column;gap:8px}
+.ask{display:flex;flex-direction:column;gap:8px}.ask[hidden]{display:none}
 .ans{font-size:15px;white-space:pre-wrap}.ans:empty{display:none}
+/* Your calls (Dec 15): every Needs Daniel item as a card with one-tap answers */
+.deck{display:grid;grid-auto-flow:column;grid-auto-columns:84%;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none;overscroll-behavior-x:contain}
+.deck::-webkit-scrollbar{display:none}
+.call{scroll-snap-align:start;background:var(--zone);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:200px;box-shadow:0 6px 18px -12px color-mix(in srgb,var(--ink) 35%,transparent)}
+.call .top{display:flex;gap:12px;align-items:center;width:100%;min-height:52px}
+.call .pic{width:52px;height:52px;flex:none}
+.call .tx{display:flex;flex-direction:column;gap:2px}
+.call .kn{font-size:22px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.call .ti{font-weight:600;font-size:15px;line-height:1.2}
+.call .age{font-size:12px;color:var(--mute)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.opt{min-height:44px;padding:0 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:600;display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:var(--ink)}
+.opt.lean::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--pipe);flex:none}
+.opt.on{background:var(--g);color:#1F1E1C;border-color:transparent}.opt.on::before{background:#1F1E1C}
+.opt.ext::after{content:"\2197";font-weight:500}
+.opt[disabled]{opacity:.55;pointer-events:none}
+.stamp{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;color:var(--gt);min-height:44px}
+.stamp button{min-height:44px;padding:0 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:500}
+.stamp.bad{color:var(--rt)}
+.nav{display:flex;align-items:center;gap:10px;margin-top:6px}
+.nav button{min-width:44px;min-height:44px;border-radius:12px;background:var(--zone);font-size:22px;text-align:center}
+.nav button[disabled]{opacity:.35}
+.dots{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots i.ans{background:var(--g)}.dots i.cur{background:var(--pipe);transform:scale(1.35)}.dots i.cur.ans{background:var(--g)}
+.nav b{font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ckey{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:5px}.ckey i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.area{background:var(--zone);border:2px solid transparent;border-radius:14px;padding:9px 8px 8px;display:flex;flex-direction:column;gap:4px;min-height:76px;align-items:flex-start}
+.area svg{width:30px;height:22px}
+.area b{font-size:13px;font-weight:600;line-height:1.15}
+.area span{font-size:22px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.area.on{border-color:var(--pipe);background:color-mix(in srgb,var(--pipe) 10%,var(--zone))}
+.area.zero{opacity:.45}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;font-size:12px;font-weight:500;color:var(--mute)}
+.chain i{font-style:normal;padding:2px 7px;border-radius:8px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.chain i.end{color:var(--ink);font-weight:600;border-color:var(--ink)}
+.chain u{text-decoration:none;opacity:.6}
+.stamp.link{color:var(--ink);flex-wrap:wrap}.stamp.link b{font-size:18px;letter-spacing:.12em;color:var(--pipe)}
+.stamp a{min-height:44px;padding:0 12px;border-radius:12px;background:var(--pipe);color:light-dark(#fff,#1F1E1C);font-weight:600;display:inline-flex;align-items:center;text-decoration:none}
+.dev{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--pipe) 12%,var(--zone));margin-bottom:10px}
+.dev b{flex:1 1 140px;font-weight:600}.dev b em{font-style:normal;letter-spacing:.14em;color:var(--pipe)}
+.notes{width:100%;margin-top:10px;display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:56px;border-radius:14px;border:1px dashed var(--line)}
+.notes b{font-weight:600;font-size:15px;flex:1}.notes span{font-size:13px;color:var(--mute)}
+.notes .go{min-width:84px}
 </style>
 </head>
 <body>
@@ -155,9 +206,10 @@ h2 em{font-style:normal;font-weight:500}
 <div class="wrap">
   <section class="hero" aria-label="Health">
     <button class="dial" id="dial" type="button" aria-label="Health"></button>
-    <div class="say"><b id="sayT">Checking the hub…</b><span id="sayS"></span></div>
+    <div class="say"><b id="sayT">Checking the hub…</b><span id="sayS"></span><span id="calls-say"></span></div>
   </section>
   <section id="needs" aria-label="Needs you"></section>
+  <section id="calls" aria-label="Your calls"></section>
   <section id="web" aria-label="The web"></section>
   <section id="briefs" aria-label="Briefs"></section>
   <section id="floor" aria-label="Every job, by station"></section>
@@ -399,7 +451,7 @@ function render() {
     card.appendChild(item("var(--g)", name(x.job_id) + " · " + when(x.at).replace(/^today /, ""), String(x.result || "").replace(/^Base44 [^:]*:\s*/, "").replace(/\n-?\s*/g, " ").slice(0, 110), fix(x.job_id))); });
   if (card.childNodes.length) { const h = h2("It did this itself", "last 24 hours"); sb.appendChild(h); sb.appendChild(card); }
 
-  renderBriefs(); renderGrow();
+  renderBriefs(); renderGrow(); renderCalls();
 
   renderFloor(jobs); renderTanks(jobs);
 }
@@ -631,6 +683,148 @@ async function turnOn(j, say) {
 }
 
 /* ---------- the detail sheet ---------- */
+
+/* ---------- Your calls (Dec 15): the "Needs Daniel" box as cards. Answers are saved rows (add-only); nothing runs until Claude applies them. ---------- */
+const CALLQ = "select public.daniel_asks_json() as j";
+let CALLS = null, CORDER = null; const CALLSTATE = {}; /* order is fixed once per visit so a card stays put after you answer it */
+const CK = {money: ["#E0A23A", "Money"], live: ["#6E8A6A", "Go live"], switch: ["#3A4FD1", "Switch"], task: ["#6BA8D9", "Task"], rule: ["#E2664B", "Rule"], review: ["#6B6F76", "Review"], source: ["#8E6FD1", "Source"], info: ["#A3A19F", "Note"]};
+function callPic(kind) {
+  const c = (CK[kind] || CK.info)[0], s = sv("svg", {viewBox: "0 0 52 52", "aria-hidden": "true", class: "pic"});
+  s.appendChild(sv("rect", {x: 1, y: 1, width: 50, height: 50, rx: 14, fill: c, opacity: ".16"}));
+  const st = {fill: "none", stroke: c, "stroke-width": "3", "stroke-linecap": "round", "stroke-linejoin": "round"}, P = (d) => s.appendChild(sv("path", Object.assign({d}, st)));
+  if (kind === "money") { s.appendChild(sv("circle", Object.assign({cx: 26, cy: 26, r: 13}, st))); P("M30 20.5c-1-1.3-2.6-2-4.4-2-2.6 0-4.4 1.4-4.4 3.4 0 4.6 9 2.4 9 7 0 2-1.9 3.6-4.6 3.6-1.9 0-3.6-.8-4.6-2.2M26 15.5v3M26 33.5v3"); }
+  else if (kind === "live") { s.appendChild(sv("rect", Object.assign({x: 14, y: 12, width: 24, height: 30, rx: 4}, st))); P("M20 22h12M20 28h8"); s.appendChild(sv("circle", {cx: 37, cy: 14, r: 5, fill: c})); }
+  else if (kind === "switch") { s.appendChild(sv("rect", Object.assign({x: 10, y: 18, width: 32, height: 16, rx: 8}, st))); s.appendChild(sv("circle", {cx: 34, cy: 26, r: 5, fill: c})); }
+  else if (kind === "task") { s.appendChild(sv("circle", Object.assign({cx: 26, cy: 27, r: 13}, st))); P("M26 20v7l5 3M22 11h8"); }
+  else if (kind === "rule") { P("M16 13h17a4 4 0 0 1 4 4v22H20a4 4 0 0 1-4-4z"); P("M21 21h10M21 27h10M21 33h6"); }
+  else if (kind === "review") { P("M9 26c4-7 10-11 17-11s13 4 17 11c-4 7-10 11-17 11S13 33 9 26z"); s.appendChild(sv("circle", {cx: 26, cy: 26, r: 5, fill: c})); }
+  else if (kind === "source") { s.appendChild(sv("circle", {cx: 26, cy: 30, r: 4, fill: c})); P("M18 22a11 11 0 0 1 16 0M13 17a18 18 0 0 1 26 0"); P("M26 34v8"); }
+  else { P("M15 13h22v26H15z"); P("M20 21h12M20 27h12M20 33h8"); }
+  return s;
+}
+const callAge = (d) => { if (!d) return ""; const n = Math.round((Date.now() - new Date(d + "T12:00:00")) / 864e5); return n <= 0 ? "today" : n === 1 ? "1 day" : n + " days"; };
+const ansOf = (c) => { const st = CALLSTATE[c.id]; if (st && st.a) return st.a; return c.ans && c.ans.a !== "undo" ? c.ans.a : null; };
+
+const AREAS = [["pipes", "Pipes", "→ brief"], ["cards", "Cards", "player cards"], ["machine", "Machine", "jobs + rules"], ["other", "Other", "games, forest"]];
+let AREA = null; /* null = every area */
+function areaPic(a, col) {
+  const s = sv("svg", {viewBox: "0 0 30 22", "aria-hidden": "true"}), st = {fill: "none", stroke: col, "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round"}, P = (d) => s.appendChild(sv("path", Object.assign({d}, st)));
+  if (a === "pipes") { P("M2 6h9v10h9"); s.appendChild(sv("circle", {cx: 25, cy: 16, r: 3.5, fill: col})); s.appendChild(sv("circle", {cx: 2.5, cy: 6, r: 2, fill: col})); }
+  else if (a === "cards") { s.appendChild(sv("rect", Object.assign({x: 3, y: 3, width: 12, height: 16, rx: 2.5}, st))); s.appendChild(sv("rect", Object.assign({x: 15, y: 3, width: 12, height: 16, rx: 2.5}, st))); }
+  else if (a === "machine") { s.appendChild(sv("circle", Object.assign({cx: 15, cy: 11, r: 6}, st))); P("M15 1.5v3M15 17.5v3M5.5 11h3M21.5 11h3M8.3 4.3l2.1 2.1M19.6 15.6l2.1 2.1M8.3 17.7l2.1-2.1M19.6 6.4l2.1-2.1"); }
+  else { s.appendChild(sv("circle", Object.assign({cx: 15, cy: 11, r: 8.5}, st))); P("M6.5 11h17M15 2.5c3 3 3 14 0 17M15 2.5c-3 3-3 14 0 17"); }
+  return s;
+}
+function chainEl(ch) {
+  const d = el("div", "chain"); if (!Array.isArray(ch) || !ch.length) return d;
+  ch.forEach((t, i) => { if (i) d.appendChild(el("u", null, "›")); d.appendChild(el("i", i === ch.length - 1 ? "end" : null, t)); });
+  d.setAttribute("aria-label", "Goes to: " + ch.join(", then "));
+  return d;
+}
+let DEVS = [];
+function loadDevs() { if (!MCP || window.__OPSAPP) return; sql("select public.ops_devices_pending() as j").then((r) => { let j = r[0].j; if (typeof j === "string") j = JSON.parse(j); DEVS = j || []; if (!BUSY) renderCalls(); }).catch(() => {}); }
+async function devAct(h, kind, b) {
+  if (!/^[0-9a-f]{64}$/.test(h) || !["approve", "revoke"].includes(kind)) return; b.disabled = true; b.textContent = "Saving…";
+  try { await sql("insert into public.ops_devices (device_hash, kind, by) values ('" + h + "', '" + kind + "', 'daniel') returning id"); DEVS = DEVS.filter((d) => d.h !== h); renderCalls(); }
+  catch (e) { b.disabled = false; b.textContent = "Try again"; }
+}
+function renderCalls() {
+  const box = $("calls"); box.textContent = ""; if (!CALLS) return;
+  /* calls the floor already handles with its own button (Fronts: the Base44 row above switches it off) */
+  const handled = (c) => c.id === "fronts-off" && WF !== null;
+  const live = CALLS.filter((c) => !c.done_at && !handled(c)), real = live.filter((c) => c.real), notes = live.filter((c) => !c.real && !ansOf(c));
+  const open = real.filter((c) => !ansOf(c)), took = real.filter((c) => ansOf(c));
+  let deckList = open.concat(took);
+  if (!CORDER) CORDER = deckList.map((c) => c.id);
+  const inArea = (c) => (c.area || "other") === AREA;
+  const pos = (c) => { const i = CORDER.indexOf(c.id); return i < 0 ? 1e6 : i; }; deckList = deckList.slice().sort((a, b) => pos(a) - pos(b));
+  const say = $("calls-say"); if (say) say.textContent = open.length ? open.length + (open.length === 1 ? " call waits for you" : " calls wait for you") : "";
+  if (!deckList.length && !notes.length && !DEVS.length) return;
+  box.appendChild(h2("Your calls", open.length + " open" + (took.length ? " · " + took.length + " answered" : "")));
+  DEVS.forEach((d) => { const v = el("div", "dev"), t = el("b"); t.appendChild(document.createTextNode("Phone wants to save answers · ")); t.appendChild(el("em", null, d.code || "")); v.appendChild(t);
+    const ok = el("button", "go", "Approve"), no = el("button", "go soft", "Ignore"); ok.type = no.type = "button"; ok.addEventListener("click", () => devAct(d.h, "approve", ok)); no.addEventListener("click", () => devAct(d.h, "revoke", no)); v.appendChild(ok); v.appendChild(no); box.appendChild(v); });
+  const tiles = el("div", "areas");
+  AREAS.forEach(([a, nm, sub]) => { const n = open.filter((c) => (c.area || "other") === a).length, t = el("button", "area" + (AREA === a ? " on" : "") + (n ? "" : " zero")); t.type = "button";
+    t.setAttribute("aria-pressed", AREA === a ? "true" : "false"); t.setAttribute("aria-label", nm + ", " + sub + ": " + n + " open");
+    t.appendChild(areaPic(a, AREA === a ? "var(--pipe)" : "var(--mute)")); t.appendChild(el("span", null, String(n))); t.appendChild(el("b", null, nm));
+    t.addEventListener("click", () => { AREA = AREA === a ? null : a; renderCalls(); const d2 = $("deck"); if (d2) d2.scrollLeft = 0; }); tiles.appendChild(t); });
+  box.appendChild(tiles);
+  if (AREA) deckList = deckList.filter(inArea);
+  const deck = el("div", "deck"); deck.id = "deck"; deck.setAttribute("role", "list");
+  deckList.forEach((c) => deck.appendChild(callCard(c)));
+  box.appendChild(deck);
+  const nav = el("div", "nav"), prev = el("button", null, "‹"), next = el("button", null, "›"), dots = el("div", "dots"), cnt = el("b");
+  prev.type = next.type = "button"; prev.setAttribute("aria-label", "Previous call"); next.setAttribute("aria-label", "Next call"); dots.setAttribute("aria-hidden", "true");
+  deckList.forEach((c) => { const d = el("i"); if (ansOf(c)) d.classList.add("ans"); dots.appendChild(d); });
+  const step = () => (deck.children[0] ? deck.children[0].offsetWidth + 10 : 1), at = () => Math.round(deck.scrollLeft / step());
+  const mark = () => { const i = Math.min(at(), deckList.length - 1); [...dots.children].forEach((d, k) => d.classList.toggle("cur", k === i)); cnt.textContent = (i + 1) + " / " + deckList.length; prev.disabled = i <= 0; next.disabled = i >= deckList.length - 1; };
+  prev.addEventListener("click", () => deck.scrollTo({left: (at() - 1) * step(), behavior: "smooth"})); next.addEventListener("click", () => deck.scrollTo({left: (at() + 1) * step(), behavior: "smooth"}));
+  nav.appendChild(prev); nav.appendChild(dots); nav.appendChild(cnt); nav.appendChild(next); box.appendChild(nav);
+  deck.addEventListener("scroll", mark, {passive: true}); requestAnimationFrame(mark);
+  const key = el("div", "ckey"); const k1 = el("span"); const i1 = el("i"); i1.style.background = "var(--pipe)"; k1.appendChild(i1); k1.appendChild(document.createTextNode("Claude's lean")); key.appendChild(k1);
+  const k2 = el("span"); const i2 = el("i"); i2.style.background = "var(--g)"; k2.appendChild(i2); k2.appendChild(document.createTextNode("answered")); key.appendChild(k2); box.appendChild(key);
+  if (notes.length) {
+    const n = el("div", "notes"); const t = el("div"); t.style.flex = "1"; t.appendChild(el("b", null, notes.length + " notes, not calls")); t.appendChild(el("span", null, "logs and stale lines")); t.style.display = "flex"; t.style.flexDirection = "column";
+    const see = el("button", "go soft", "See"); see.type = "button"; see.style.minWidth = "64px"; see.addEventListener("click", () => openNotes(notes));
+    const clr = el("button", "go", "Clear all"); clr.type = "button"; if (!MCP || (window.__OPSAPP && !window.__OPSWRITE)) clr.disabled = true;
+    clr.addEventListener("click", () => { if (!clr.classList.contains("arm")) { clr.classList.add("arm"); clr.textContent = "Tap again"; clearTimeout(clr._t); clr._t = setTimeout(() => { clr.classList.remove("arm"); clr.textContent = "Clear all"; }, 4000); return; }
+      clr.disabled = true; clr.textContent = "Saving…"; answerMany(notes.map((c) => c.id), "clear").then(() => { notes.forEach((c) => CALLSTATE[c.id] = {a: "clear"}); renderCalls(); }).catch((e) => { clr.disabled = false; clr.classList.remove("arm"); clr.textContent = e && e.code === "needs_link" ? "Approve phone first" : "Try again"; }); });
+    n.appendChild(t); n.appendChild(see); n.appendChild(clr); box.appendChild(n);
+  }
+}
+function callCard(c) {
+  const k = el("div", "call"); k.dataset.id = c.id; k.setAttribute("role", "listitem");
+  const top = el("button", "top"); top.type = "button"; top.setAttribute("aria-label", c.title + ", details");
+  top.appendChild(callPic(c.kind)); const tx = el("div", "tx"); tx.appendChild(el("span", "kn", c.key_num || "")); tx.appendChild(el("span", "ti", c.title));
+  tx.appendChild(el("span", "age", (CK[c.kind] || CK.info)[1] + " · " + callAge(c.raised))); top.appendChild(tx);
+  top.addEventListener("click", () => openCall(c)); k.appendChild(top); k.appendChild(chainEl(c.chain));
+  const a = ansOf(c), st = CALLSTATE[c.id] || {};
+  if (st.link) { const sp = el("div", "stamp link"); sp.appendChild(document.createTextNode("Approve this phone in Claude ")); sp.appendChild(el("b", null, st.link)); const a2 = el("a", null, "Open floor"); a2.href = window.__OPSAPP || "#"; a2.target = "_blank"; a2.rel = "noopener"; sp.appendChild(a2); k.appendChild(sp); }
+  else if (st.bad) k.appendChild(el("div", "stamp bad", "Didn't save. Try again."));
+  else if (a) {
+    const o = (c.options || []).find((x) => x.k === a), sp = el("div", "stamp");
+    sp.appendChild(el("span", null, "✓ " + (o ? o.t : a) + " · Claude applies it"));
+    const u = el("button", null, "Undo"); u.type = "button"; if (!MCP || (window.__OPSAPP && !window.__OPSWRITE)) u.disabled = true; u.addEventListener("click", () => tapAnswer(c, "undo", u)); sp.appendChild(u);
+    k.appendChild(sp);
+  }
+  if (!a || st.bad || st.link) {
+    const ops = el("div", "opts");
+    (c.options || []).forEach((o) => { let b;
+      if (window.__OPSAPP && !window.__OPSWRITE) { b = el("a", "opt" + (o.lean ? " lean" : ""), o.t); b.href = window.__OPSAPP; b.target = "_blank"; b.rel = "noopener"; }
+      else { b = el("button", "opt" + (o.lean ? " lean" : ""), o.t); b.type = "button"; if (!MCP) b.disabled = true; b.addEventListener("click", () => tapAnswer(c, o.k, b)); }
+      if (o.lean) b.setAttribute("aria-label", o.t + " (Claude's lean)"); ops.appendChild(b); });
+    if (c.link && /^https:\/\//.test(c.link)) { const l = el("a", "opt ext", "Open"); l.href = c.link; l.target = "_blank"; l.rel = "noopener"; ops.appendChild(l); }
+    k.appendChild(ops);
+  }
+  return k;
+}
+const okKey = (k) => /^[a-z0-9-]+$/.test(k);
+async function answerMany(ids, ans) {
+  if (!ids.every(okId) || !okKey(ans)) throw new Error("bad id");
+  if (window.__OPSWRITE) return window.__OPSWRITE(ids, ans);
+  await sql("insert into public.daniel_answers (ask_id, answer, by) values " + ids.map((id) => "('" + id + "', '" + ans + "', 'daniel')").join(", ") + " returning id");
+}
+async function tapAnswer(c, ans, b) {
+  if (BUSY || !okId(c.id) || !okKey(ans)) return; BUSY = true; b.disabled = true; const was = b.textContent; b.textContent = "Saving…";
+  let moved = false;
+  try { await answerMany([c.id], ans); CALLSTATE[c.id] = ans === "undo" ? {a: null} : {a: ans}; if (ans === "undo") { c.ans = {a: "undo"}; } else moved = true; }
+  catch (e) { CALLSTATE[c.id] = e && e.code === "needs_link" ? {a: null, link: e.linkCode || "…"} : {a: null, bad: true}; b.textContent = was; }
+  finally { BUSY = false; const deck = $("deck"), x = deck ? deck.scrollLeft : 0; renderCalls(); const d2 = $("deck"); if (d2) { d2.scrollLeft = x;
+    if (moved) setTimeout(() => { const w = d2.children[0] ? d2.children[0].offsetWidth + 10 : 0; d2.scrollTo({left: d2.scrollLeft + w, behavior: "smooth"}); }, 650); } }
+}
+function openCall(c) {
+  OPEN = null; $("sh-l").style.background = (CK[c.kind] || CK.info)[0]; $("sh-t").textContent = c.title; $("sh-why").textContent = c.why || "";
+  const f = $("sh-facts"); f.textContent = ""; const add = (a, b) => { if (!b) return; f.appendChild(el("dt", null, a)); f.appendChild(el("dd", null, b)); };
+  add("Claude's lean", c.lean); add("Goes to", Array.isArray(c.chain) ? c.chain.join(" › ") : ""); add("Key number", c.key_num); add("Raised", c.raised ? dayShort(c.raised + "T12:00:00") + " · " + callAge(c.raised) + " ago" : ""); add("Project", c.project);
+  const a = ansOf(c), o = a && (c.options || []).find((x) => x.k === a); add("Your answer", o ? o.t : a);
+  $("sh-ask").hidden = true; $("veil").classList.add("on"); $("sheet").classList.add("on"); $("sh-x").focus();
+}
+function openNotes(list) {
+  OPEN = null; $("sh-l").style.background = "var(--x)"; $("sh-t").textContent = "Notes, not calls"; $("sh-why").textContent = "These sit in the Needs Daniel box but ask nothing of you. Clear all files them away.";
+  const f = $("sh-facts"); f.textContent = ""; list.forEach((c) => { f.appendChild(el("dt", null, c.title)); f.appendChild(el("dd", null, c.lean || "")); });
+  $("sh-ask").hidden = true; $("veil").classList.add("on"); $("sheet").classList.add("on"); $("sh-x").focus();
+}
+function loadCalls() { if (!MCP) return; sql(CALLQ).then((rows) => { let j = rows[0].j; if (typeof j === "string") j = JSON.parse(j); CALLS = j || []; if (!BUSY) renderCalls(); }).catch(() => {}); }
 function openSheet(id) {
   const j = JOBS[id]; if (!j) return; OPEN = id;
   $("sh-l").style.background = COL[j.state] || COL.grey; $("sh-t").textContent = j.name || name(id);
@@ -670,6 +864,8 @@ async function start() {
   window.claude.use("sample").then((sm) => { SAMPLE = sm; }).catch(() => {});
   const mcp = await window.claude.use("mcp").catch(() => null); MCP = mcp;
   if (mcp) loadWF().then(() => { if (ALL && !BUSY) render(); });
+  if (mcp) { loadCalls(); loadDevs(); setInterval(() => { loadCalls(); loadDevs(); }, 300000); }
+  $("calls-say").addEventListener("click", () => $("calls").scrollIntoView({behavior: "smooth"}));
   if (!mcp) { $("fresh").textContent = "Not connected"; $("sayT").textContent = "Can't reach the hub"; $("sayS").textContent = "Allow the Supabase connector when Claude asks."; return; }
   mcp.watchTool("Supabase", "execute_sql", {project_id: PROJECT, query: QUERY}, (ev) => {
     if (ev && ev.type === "data") {
