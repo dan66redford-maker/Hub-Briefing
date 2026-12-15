@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ops">
+<meta name="theme-color" content="#070b1a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>.top{padding-top:max(12px,env(safe-area-inset-top))!important}a.back{color:inherit;text-decoration:none;display:inline-flex;align-items:center}</style>
+<script>/* app mode: read the hub through the public read-only function; fixes open the floor in Claude */
+if(!window.claude){const API="https://hpnwaatrwnichnglgygd.supabase.co/functions/v1/ops-read",KEY='web-last';window.__OPSAPP="https://claude.ai/artifact/FJUiYZ8BB1woRTqmdBivyx";
+const post=async q=>{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:q})});if(!r.ok)throw new Error('read '+r.status);return r.json()};
+const mcp={async callTool(sv,tl,a){if(sv!=='Supabase'){const e=new Error('Works in Claude only');e.code='not_in_manifest';throw e}try{const p=await post(a.query);try{localStorage.setItem(KEY,JSON.stringify(p))}catch(_){}return {payload:p}}catch(e){const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p)return {payload:p};throw e}},
+  watchTool_unused(sv,tl,a,cb,o){const go=async()=>{try{const p=await post(a.query);try{localStorage.setItem(KEY,JSON.stringify(p))}catch(_){}cb({type:'data',result:{payload:p}})}
+      catch(e){let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch(_){}if(p)cb({type:'data',result:{payload:p}});else cb({type:'error',error:{message:'No signal and nothing saved yet'}})}};
+    go();setInterval(go,(o&&o.refetchInterval)||300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()})}};
+window.claude={use:async n=>n==='mcp'?mcp:null}}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));
+</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub web</title>
+<meta name="claude:search" content="A 3D web of companies, organizations and policies, colored by the industry stack each one sits in. Spin it with a finger, tap a sector chip to light up only that sector's web, or tap a knot to see its links. Looks like a night-sky constellation map grouped into clusters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a night sky of companies; calm, exact.
+   IDEA: the hub's knots grouped into sector clusters, like constellations.
+   PICTURE: one full-screen 3D web; each sector a cluster of its own colour; knots in two sectors glow white.
+   COLOUR and TYPE: deep navy, one colour per sector stack; Space Grotesk.
+   LAYOUT: web fills the screen; sector chips along the bottom; detail sheet slides up on tap. */
+:root{--bg:#070b1a;--ink:#e8ecf8;--mute:#8d94aa;--zone:#121833;--line:#232b4a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;top:0;left:0;right:0;display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
+.top .t{flex:1}
+.top h1{margin:0;font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .n{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.back{pointer-events:auto;min-height:40px;padding:8px 14px;border-radius:20px;background:var(--zone);border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
+.back[hidden]{display:none}
+.chips{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;overflow-x:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 40%);scrollbar-width:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:20px;background:var(--zone);border:1px solid var(--line);font-size:13px;font-weight:600}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip small{color:var(--mute);font-weight:400}
+.chip[aria-pressed=true]{border-color:var(--ink)}
+.chip:focus-visible,.back:focus-visible,.row:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:52vh;overflow:auto;background:var(--zone);border-radius:18px 18px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .22s ease;max-width:760px;margin:0 auto;box-shadow:0 -8px 30px rgba(0,0,0,.4);z-index:2}
+.sheet.on{transform:none}
+.sheet h2{margin:0;font-size:22px;line-height:1.15}
+.sheet .k{font-size:13px;color:var(--mute);margin:2px 0 10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.tags span{font-size:12px;padding:3px 9px;border-radius:12px;border:1px solid var(--line)}
+.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--line);min-height:44px}
+.row i{width:10px;height:10px;border-radius:50%}
+.row b{font-weight:600;font-size:15px}
+.row span{font-size:12px;color:var(--mute);white-space:nowrap}
+.msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--mute)}
+.msg[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="top"><a class="back" href="./" aria-label="Back to the Ops floor">‹ Floor</a><div class="t"><h1 id="ttl">Web by sector</h1><span class="n" id="cnt"></span></div><button class="back" id="back" type="button" hidden>Whole web</button></div>
+<div class="chips" id="chips"></div>
+<div class="msg" id="msg">Loading the web…</div>
+<div class="sheet" id="sheet"><h2 id="s-n"></h2><p class="k" id="s-k"></p><div class="tags" id="s-t"></div><div id="s-l"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const PROJECT = "hpnwaatrwnichnglgygd";
+const Q = "select json_build_object('n', (select json_agg(json_build_array(n.id, n.name, n.kind, (select coalesce(json_agg(distinct sl.stack_id), '[]'::json) from public.node_layers nl join public.stack_layers sl on sl.id = nl.layer_id where nl.node_id = n.id))) from public.nodes n where n.status <> 'retired'), 'e', (select json_agg(json_build_array(from_node, to_node, type)) from public.edges where coalesce(status, '') not in ('retired', 'replaced') and replaced_by is null), 's', (select json_agg(json_build_array(id, name)) from public.stacks)) as w";
+const SC = {"ai-infra": "#5c9dff", semis: "#b48cf7", power: "#f2b44b", construction: "#f07a5a", logistics: "#3ec7b5", finance: "#7ed37b", software: "#ee7fac"};
+const ORDER = ["ai-infra", "semis", "power", "construction", "logistics", "finance", "software"];
+const BRIDGE = "#ffffff", NONE = "#4a5170";
+const $ = (id) => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const msg = (t) => { const m = $("msg"); m.hidden = !t; m.textContent = t || ""; };
+const colorOf = (n) => n.st.length > 1 ? BRIDGE : n.st.length ? (SC[n.st[0]] || "#999") : NONE;
+
+function parseRows(p) {
+  if (Array.isArray(p)) return p;
+  let raw = typeof p === "string" ? p : (p && typeof p.result === "string" ? p.result : JSON.stringify(p));
+  if (raw.charAt(0) === '"') { try { raw = JSON.parse(raw); } catch (e) {} }
+  const o = raw.indexOf("<untrusted-data-"), c = raw.lastIndexOf("</untrusted-data-");
+  const a = raw.indexOf("[", o < 0 ? 0 : o), b = raw.lastIndexOf("]", c < 0 ? raw.length : c);
+  if (a < 0 || b < a) throw new Error(raw.slice(0, 120));
+  return JSON.parse(raw.slice(a, b + 1));
+}
+
+let N = [], E = [], BY = {}, ADJ = {}, SN = {}, FOCUS = null, SEC = null, built = false;
+let renderer, scene, cam, group, meshes = [], lines, labels = [];
+const rot = {x: 0.35, y: 0, auto: true}; let dist = 210, HOME = 210;
+const ANCH = {};
+
+function layout() {
+  // each sector gets a home point on a ring; its knots are pulled toward it, so sectors form clusters
+  ORDER.forEach((s, i) => { const a = i / ORDER.length * Math.PI * 2; ANCH[s] = [Math.cos(a) * 62, (i % 2 ? 16 : -16), Math.sin(a) * 62]; });
+  N.forEach((n, i) => {
+    const h = n.st.filter((s) => ANCH[s]);
+    n.home = h.length ? [0, 1, 2].map((c) => h.reduce((a, s) => a + ANCH[s][c], 0) / h.length) : [0, 0, 0];
+    const a = i * 2.399, r = 60 * Math.cbrt((i + 1) / N.length);
+    n.p = n.home.map((v, c) => v + Math.sin(i * (c + 1.3)) * (h.length ? 8 : 20));
+    n.v = [0, 0, 0];
+  });
+  const idx = Object.fromEntries(N.map((n, i) => [n.id, i]));
+  const L = E.map((e) => [idx[e.f], idx[e.t]]).filter((x) => x[0] != null && x[1] != null);
+  for (let it = 0; it < 220; it++) {
+    const k = 1 - it / 220;
+    for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) {
+      const a = N[i].p, b = N[j].p; const dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+      const d2 = dx * dx + dy * dy + dz * dz + 0.01; if (d2 > 6400) continue;
+      const f = 30 / d2; N[i].v[0] += dx * f; N[i].v[1] += dy * f; N[i].v[2] += dz * f; N[j].v[0] -= dx * f; N[j].v[1] -= dy * f; N[j].v[2] -= dz * f;
+    }
+    L.forEach(([i, j]) => { const a = N[i].p, b = N[j].p; for (let c = 0; c < 3; c++) { const d = (b[c] - a[c]) * 0.006; N[i].v[c] += d; N[j].v[c] -= d; } });
+    N.forEach((n) => { for (let c = 0; c < 3; c++) { n.v[c] += (n.home[c] - n.p[c]) * (n.st.length ? 0.06 : 0.02); n.p[c] += n.v[c] * k; n.v[c] *= 0.6; } });
+  }
+  const ds = N.map((n) => Math.hypot(...n.p)).sort((a, b) => a - b), r = ds[Math.floor(ds.length * 0.97)] || 1;
+  N.forEach((n) => { n.p = n.p.map((v) => v * 70 / r); });
+}
+
+function label(text, color) {
+  const c = document.createElement("canvas"), x = c.getContext("2d"); const f = 44;
+  x.font = "600 " + f + "px 'Space Grotesk', sans-serif"; const w = Math.ceil(x.measureText(text).width) + 20;
+  c.width = w; c.height = f + 16; x.font = "600 " + f + "px 'Space Grotesk', sans-serif";
+  x.fillStyle = "rgba(7,11,26,.7)"; x.fillRect(0, 0, w, f + 16); x.fillStyle = color; x.textBaseline = "middle"; x.fillText(text, 10, (f + 16) / 2);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(c), depthTest: false, transparent: true}));
+  s.scale.set(w / 22, (f + 16) / 22, 1); s.renderOrder = 9; return s;
+}
+function addLabel(n, color) { const s = label(n.name, color || "#e8ecf8"); s.position.set(n.p[0], n.p[1] + n.base + 2, n.p[2]); group.add(s); labels.push(s); }
+function clearLabels() { labels.forEach((s) => group.remove(s)); labels = []; }
+function sectorLabels() {
+  ORDER.forEach((s) => { const ks = N.filter((n) => n.st.length === 1 && n.st[0] === s); if (!ks.length) return;
+    const p = [0, 1, 2].map((c) => ks.reduce((a, n) => a + n.p[c], 0) / ks.length);
+    const sp = label(SN[s] || s, SC[s]); sp.position.set(p[0], p[1] + 14, p[2]); group.add(sp); labels.push(sp); });
+}
+
+function build() {
+  const c = $("gl");
+  try { renderer = new THREE.WebGLRenderer({canvas: c, antialias: true}); } catch (e) { msg("This screen can't draw 3D here."); return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x070b1a);
+  scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(55, 1, 1, 3000);
+  group = new THREE.Group(); scene.add(group);
+  const geo = new THREE.SphereGeometry(1, 14, 10);
+  N.forEach((n) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color: colorOf(n), transparent: true}));
+    const s = n.deg ? 0.9 + Math.sqrt(n.deg) * 0.55 : 0.6; m.scale.setScalar(s); m.position.set(...n.p); m.userData = n; n.m = m; n.base = s; group.add(m); meshes.push(m);
+  });
+  lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color: 0x8fb0ff, transparent: true, opacity: .28})); group.add(lines);
+  resize(); built = true; whole(); loop();
+}
+function setLines(list, op) { const pos = []; list.forEach((e) => { const a = BY[e.f], b = BY[e.t]; pos.push(...a.p, ...b.p); }); lines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); lines.material.opacity = op; }
+function resize() { if (!renderer) return; const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const hf = 2 * Math.atan(Math.tan(55 * Math.PI / 360) * Math.min(1, w / h)); HOME = 74 / Math.tan(hf / 2); if (!FOCUS) dist = HOME; }
+addEventListener("resize", resize);
+
+function loop() {
+  if (rot.auto && !matchMedia("(prefers-reduced-motion:reduce)").matches) rot.y += 0.0016;
+  group.rotation.set(rot.x, rot.y, 0);
+  const t = FOCUS ? FOCUS.p : [0, 0, 0];
+  group.position.lerp(new THREE.Vector3(-t[0], -t[1], -t[2]).applyEuler(new THREE.Euler(rot.x, rot.y, 0)), 0.12);
+  cam.position.set(0, 0, dist); cam.lookAt(0, 0, 0);
+  renderer.render(scene, cam); requestAnimationFrame(loop);
+}
+
+const pts = new Map(); let moved = 0, pinch0 = 0, d0 = dist;
+const cv = $("gl");
+cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; rot.auto = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); d0 = dist; } });
+cv.addEventListener("pointermove", (e) => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) dist = Math.max(30, Math.min(500, d0 * pinch0 / d)); moved += 10; return; }
+  moved += Math.abs(dx) + Math.abs(dy); rot.y += dx * 0.006; rot.x = Math.max(-1.4, Math.min(1.4, rot.x + dy * 0.006)); });
+const up = (e) => { const was = pts.size; pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; if (was === 1 && moved < 8) pick(e.clientX, e.clientY); };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", (e) => pts.delete(e.pointerId));
+cv.addEventListener("wheel", (e) => { e.preventDefault(); dist = Math.max(30, Math.min(500, dist * (1 + e.deltaY * 0.001))); }, {passive: false});
+
+const ray = new THREE.Raycaster();
+function pick(x, y) {
+  if (!built) return;
+  ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1), cam);
+  const hit = ray.intersectObjects(meshes.filter((m) => m.material.opacity > 0.1))[0];
+  if (hit) focus(hit.object.userData); else if (FOCUS) back();
+}
+
+function whole() {
+  FOCUS = null; SEC = null;
+  meshes.forEach((m) => { const n = m.userData; m.material.opacity = !n.st.length ? 0.25 : n.deg ? 1 : 0.5; m.scale.setScalar(n.base); });
+  setLines(E, .22); clearLabels(); sectorLabels(); dist = HOME;
+  $("ttl").textContent = "Web by sector"; $("back").hidden = true; $("sheet").classList.remove("on"); paintChips();
+  const loose = N.filter((n) => !n.deg).length, placed = N.filter((n) => n.st.length).length;
+  $("cnt").textContent = N.length + " knots · " + E.length + " links · " + placed + " in a sector";
+}
+
+function sector(s) {
+  if (SEC === s) { whole(); return; }
+  FOCUS = null; SEC = s; $("sheet").classList.remove("on");
+  const ins = new Set(N.filter((n) => n.st.includes(s)).map((n) => n.id));
+  const inner = E.filter((e) => ins.has(e.f) && ins.has(e.t));
+  const out = E.filter((e) => ins.has(e.f) !== ins.has(e.t));
+  const touched = new Set(out.flatMap((e) => [e.f, e.t]));
+  meshes.forEach((m) => { const n = m.userData; m.material.opacity = ins.has(n.id) ? 1 : touched.has(n.id) ? 0.45 : 0.05; m.scale.setScalar(n.base); });
+  setLines(inner.concat(out), .7);
+  clearLabels(); N.filter((n) => ins.has(n.id)).sort((a, b) => b.deg - a.deg).slice(0, 8).forEach((n) => addLabel(n, SC[s]));
+  dist = HOME * 0.9;
+  const linked = N.filter((n) => ins.has(n.id) && n.deg).length;
+  $("ttl").textContent = SN[s] || s; $("back").hidden = false;
+  $("cnt").textContent = ins.size + " knots · " + linked + " linked · " + inner.length + " inside · " + out.length + " out";
+  paintChips();
+}
+
+function focus(n) {
+  FOCUS = n; SEC = null; const near = new Set([n.id, ...(ADJ[n.id] || []).map((x) => x.o)]);
+  meshes.forEach((m) => { const on = near.has(m.userData.id); m.material.opacity = on ? 1 : 0.06; m.scale.setScalar(m.userData.base * (m.userData === n ? 1.8 : on ? 1.2 : 1)); });
+  setLines(E.filter((e) => e.f === n.id || e.t === n.id), .85);
+  clearLabels(); [...near].map((id) => BY[id]).forEach((k) => addLabel(k));
+  dist = Math.min(dist, 120);
+  const cnt = (ADJ[n.id] || []).length, word = cnt === 1 ? " link" : " links";
+  $("ttl").textContent = n.name; $("back").hidden = false; $("cnt").textContent = cnt + word;
+  $("s-n").textContent = n.name; $("s-k").textContent = n.k + " · " + cnt + word;
+  const tg = $("s-t"); tg.textContent = "";
+  if (!n.st.length) tg.appendChild(el("span", null, "No sector yet"));
+  n.st.forEach((s) => { const t = el("span", null, SN[s] || s); t.style.borderColor = SC[s] || "#999"; t.style.color = SC[s] || "#999"; tg.appendChild(t); });
+  const l = $("s-l"); l.textContent = "";
+  if (!cnt) l.appendChild(el("p", "k", "No links yet. The crawler hasn't connected it."));
+  (ADJ[n.id] || []).slice().sort((a, b) => BY[b.o].deg - BY[a.o].deg).forEach((x) => {
+    const o = BY[x.o], r = el("button", "row"); r.type = "button"; const i = el("i"); i.style.background = colorOf(o);
+    r.appendChild(i); r.appendChild(el("b", null, o.name)); r.appendChild(el("span", null, x.t.replace(/_/g, " ")));
+    r.addEventListener("click", () => focus(o)); l.appendChild(r);
+  });
+  $("sheet").classList.add("on"); $("sheet").scrollTop = 0; paintChips();
+}
+function back() { whole(); }
+$("back").addEventListener("click", back);
+
+function paintChips() { document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.s === SEC))); }
+function chips() {
+  const box = $("chips"); box.textContent = "";
+  const mk = (s, name, color, count) => { const b = el("button", "chip"); b.type = "button"; b.dataset.s = s; const i = el("i"); i.style.background = color; b.appendChild(i); b.appendChild(document.createTextNode(name + " ")); b.appendChild(el("small", null, String(count))); b.addEventListener("click", () => s === "_bridge" || s === "_none" ? null : sector(s)); box.appendChild(b); return b; };
+  ORDER.forEach((s) => { const c = N.filter((n) => n.st.includes(s)).length; if (c) mk(s, SN[s] || s, SC[s], c); });
+  const br = N.filter((n) => n.st.length > 1).length; if (br) { const b = mk("_bridge", "In 2+ sectors", BRIDGE, br); b.disabled = true; }
+  const no = N.filter((n) => !n.st.length).length; if (no) { const b = mk("_none", "No sector", NONE, no); b.disabled = true; }
+}
+
+function load(w) {
+  SN = Object.fromEntries((w.s || []).map(([id, name]) => [id, name.replace(" and ", " & ")]));
+  N = (w.n || []).map(([id, name, k, st]) => ({id, name, k, st: (st || []).slice().sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), deg: 0}));
+  BY = Object.fromEntries(N.map((n) => [n.id, n]));
+  E = (w.e || []).map(([f, t, ty]) => ({f, t, ty: ty || "linked"})).filter((e) => BY[e.f] && BY[e.t] && e.f !== e.t);
+  ADJ = {}; E.forEach((e) => { BY[e.f].deg++; BY[e.t].deg++; (ADJ[e.f] = ADJ[e.f] || []).push({o: e.t, t: e.ty}); (ADJ[e.t] = ADJ[e.t] || []).push({o: e.f, t: e.ty}); });
+  layout(); msg(""); chips(); build();
+}
+window.__loadWeb = load;
+
+async function start() {
+  if (!window.THREE) { msg("The 3D library didn't load. Check your connection and reopen."); return; }
+  if (window.__testData) { load(window.__testData); return; }
+  if (!window.claude || !window.claude.use) { msg("Open this page in Claude to see the live web."); return; }
+  const mcp = await window.claude.use("mcp");
+  if (!mcp) { msg("Couldn't reach your Supabase connector. Allow it when asked."); return; }
+  try { const r = await mcp.callTool("Supabase", "execute_sql", {project_id: PROJECT, query: Q}); load(parseRows(r && r.payload !== undefined ? r.payload : r)[0].w); }
+  catch (e) { msg("Load failed: " + ((e && (e.message || e.code)) || "error")); }
+}
+start();
+}
+</script>
+</body>
+</html>
