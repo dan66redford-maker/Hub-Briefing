@@ -1,5 +1,5 @@
 // Ops floor app: keeps the page on the phone so it opens offline (the page shows its last saved reading).
-const V='ops-v2',SHELL=['./','./index.html','./manifest.json','./icon-192.png','./apple-touch-icon.png','./web.html'];
+const V='ops-v3',SHELL=['./','./index.html','./manifest.json','./icon-192.png','./apple-touch-icon.png','./web.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('ops-')&&k!==V).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
