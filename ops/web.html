@@ -275,6 +275,8 @@ function worked() {
   const ins = new Set(), cnt = {}; I.forEach((x) => [x.f, x.t, x.via].forEach((id) => { if (id) { ins.add(id); cnt[id] = (cnt[id] || 0) + 1; } }));
   meshes.forEach((m) => { const n = m.userData; m.material.opacity = ins.has(n.id) ? 1 : 0.05; m.scale.setScalar(n.base); });
   setLines(parents(I), .45); setDash(I); showHalos(() => false);
+  const lit = [...ins].map((id) => BY[id].p), cen = [0, 1, 2].map((c) => lit.reduce((t, p) => t + p[c], 0) / lit.length), ds = lit.map((p) => Math.hypot(...p.map((v, c) => v - cen[c]))).sort((x, y) => x - y);
+  FOCUS = {p: cen}; dist = Math.max(60, HOME * ((ds[Math.floor(ds.length * 0.9)] || 30) + 8) / 74);
   clearLabels(); Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 8).forEach((id) => addLabel(BY[id], INF));
   $("ttl").textContent = "Worked out"; $("back").hidden = false;
   $("cnt").textContent = I.length + " links the hub reasoned out · solid = stated, dashed = worked out";
