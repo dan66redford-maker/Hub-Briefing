@@ -60,6 +60,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .row i{width:10px;height:10px;border-radius:50%}
 .row b{font-weight:600;font-size:15px}
 .row span{font-size:12px;color:var(--mute);white-space:nowrap}
+.row.inf i{background:none;border:2px dashed #d7c4ff}
+.k.sec{margin:14px 0 2px;font-weight:600;color:var(--ink)}
+.why{font-size:16px;margin:0 0 6px}
+.par{padding:9px 0;border-top:1px solid var(--line)}
+.par b{font-size:14px;font-weight:600}.par span{font-size:12px;color:var(--mute);margin-left:8px;white-space:nowrap}.par small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.tags .asm{font-size:12px;font-weight:600;letter-spacing:.04em;padding:0 12px;min-height:40px;border-radius:20px;border:1px solid #d7c4ff;color:#d7c4ff}
+.tags{align-items:center}
 .msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--mute)}
 .msg[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -75,7 +82,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <script>
 {
 const PROJECT = "hpnwaatrwnichnglgygd";
-const Q = "select json_build_object('n', (select json_agg(json_build_array(n.id, n.name, n.kind, (select coalesce(json_agg(distinct sl.stack_id), '[]'::json) from public.node_layers nl join public.stack_layers sl on sl.id = nl.layer_id where nl.node_id = n.id), n.created_at > now() - interval '24 hours')) from public.nodes n where n.status <> 'retired'), 'e', (select json_agg(json_build_array(from_node, to_node, type, created_at > now() - interval '24 hours')) from public.edges where coalesce(status, '') not in ('retired', 'replaced') and replaced_by is null), 's', (select json_agg(json_build_array(id, name)) from public.stacks)) as w";
+const Q = "select public.web_json() as w";
 const SC = {"ai-infra": "#5c9dff", semis: "#b48cf7", power: "#f2b44b", construction: "#f07a5a", logistics: "#3ec7b5", finance: "#7ed37b", software: "#ee7fac"};
 const ORDER = ["ai-infra", "semis", "power", "construction", "logistics", "finance", "software"];
 const BRIDGE = "#ffffff", NONE = "#4a5170";
@@ -94,8 +101,9 @@ function parseRows(p) {
   return JSON.parse(raw.slice(a, b + 1));
 }
 
-let N = [], E = [], BY = {}, ADJ = {}, SN = {}, FOCUS = null, SEC = null, built = false;
-let renderer, scene, cam, group, meshes = [], lines, fresh, halos = [], labels = [];
+let N = [], E = [], I = [], IADJ = {}, BY = {}, ADJ = {}, SN = {}, FOCUS = null, SEC = null, built = false;
+const INF = "#d7c4ff", RULE = {chain: "Supply chain, two steps", policy_down: "A rule reaches a customer", policy_up: "A rule reaches a supplier", funded_demand: "Money that pays for orders", loop: "Money loop"};
+let renderer, scene, cam, group, meshes = [], lines, fresh, dash, halos = [], labels = [];
 const rot = {x: 0.35, y: 0, auto: true}; let dist = 210, HOME = 210;
 const ANCH = {};
 
@@ -154,11 +162,14 @@ function build() {
   });
   lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color: 0x8fb0ff, transparent: true, opacity: .28})); group.add(lines);
   fresh = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color: 0xffd27a, transparent: true, opacity: .9})); group.add(fresh);
+  dash = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({color: 0xd7c4ff, dashSize: 2.4, gapSize: 1.8, transparent: true, opacity: .95})); group.add(dash);
   const hg = new THREE.RingGeometry(1.5, 1.9, 24);
   N.filter((n) => n.nw).forEach((n) => { const h = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({color: 0xffd27a, transparent: true, side: THREE.DoubleSide, depthTest: false})); h.position.set(...n.p); h.userData.b = n.base; h.scale.setScalar(n.base); n.halo = h; group.add(h); halos.push(h); });
   resize(); built = true; whole(); loop();
 }
 function setLines(list, op) { const pos = [], fp = []; list.forEach((e) => { const a = BY[e.f], b = BY[e.t]; (e.nw ? fp : pos).push(...a.p, ...b.p); }); lines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); lines.material.opacity = op; fresh.geometry.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3)); }
+function setDash(list) { const pos = []; list.forEach((x) => { if (x.rule !== "loop") pos.push(...BY[x.f].p, ...BY[x.t].p); }); dash.geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); dash.computeLineDistances(); }
+function parents(list) { const out = new Set(); list.forEach((x) => x.par.forEach((p) => { const e = E.find((e) => e.f === p[0] && e.t === p[1] && e.ty === p[2]); if (e) out.add(e); })); return [...out]; }
 function showHalos(on) { halos.forEach((h) => { h.visible = on(h); }); }
 function resize() { if (!renderer) return; const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const hf = 2 * Math.atan(Math.tan(55 * Math.PI / 360) * Math.min(1, w / h)); HOME = 74 / Math.tan(hf / 2); if (!FOCUS) dist = HOME; }
 addEventListener("resize", resize);
@@ -167,7 +178,7 @@ function loop() {
   if (rot.auto && !matchMedia("(prefers-reduced-motion:reduce)").matches) rot.y += 0.0016;
   group.rotation.set(rot.x, rot.y, 0);
   const t = FOCUS ? FOCUS.p : [0, 0, 0];
-  group.position.lerp(new THREE.Vector3(-t[0], -t[1], -t[2]).applyEuler(new THREE.Euler(rot.x, rot.y, 0)), 0.12);
+  group.position.lerp(new THREE.Vector3(-t[0], -t[1], -t[2]).applyEuler(new THREE.Euler(rot.x, rot.y, 0)).add(new THREE.Vector3(0, FOCUS && FOCUS.lift ? dist * 0.27 : 0, 0)), 0.12);
   cam.position.set(0, 0, dist); cam.lookAt(0, 0, 0);
   const br = 1 + 0.18 * Math.sin(performance.now() / 420); halos.forEach((h) => { h.quaternion.copy(group.quaternion).invert(); h.scale.setScalar(h.userData.b * br); });
   renderer.render(scene, cam); requestAnimationFrame(loop);
@@ -194,7 +205,7 @@ function pick(x, y) {
 function whole() {
   FOCUS = null; SEC = null;
   meshes.forEach((m) => { const n = m.userData; m.material.opacity = !n.st.length ? 0.25 : n.deg ? 1 : 0.5; m.scale.setScalar(n.base); });
-  setLines(E, .22); clearLabels(); sectorLabels(); dist = HOME;
+  setLines(E, .22); setDash(I); clearLabels(); sectorLabels(); dist = HOME;
   $("ttl").textContent = "Web by sector"; $("back").hidden = true; $("sheet").classList.remove("on"); paintChips();
   const loose = N.filter((n) => !n.deg).length, placed = N.filter((n) => n.st.length).length;
   showHalos(() => true);
@@ -210,7 +221,7 @@ function sector(s) {
   const out = E.filter((e) => ins.has(e.f) !== ins.has(e.t));
   const touched = new Set(out.flatMap((e) => [e.f, e.t]));
   meshes.forEach((m) => { const n = m.userData; m.material.opacity = ins.has(n.id) ? 1 : touched.has(n.id) ? 0.45 : 0.05; m.scale.setScalar(n.base); });
-  setLines(inner.concat(out), .7); showHalos((h) => true && N.some((n) => n.halo === h && ins.has(n.id)));
+  setLines(inner.concat(out), .7); setDash(I.filter((x) => ins.has(x.f) || ins.has(x.t))); showHalos((h) => true && N.some((n) => n.halo === h && ins.has(n.id)));
   clearLabels(); N.filter((n) => ins.has(n.id)).sort((a, b) => b.deg - a.deg).slice(0, 8).forEach((n) => addLabel(n, SC[s]));
   dist = HOME * 0.9;
   const linked = N.filter((n) => ins.has(n.id) && n.deg).length;
@@ -224,16 +235,17 @@ function fresh24() {
   FOCUS = null; SEC = "_new"; $("sheet").classList.remove("on");
   const ne = E.filter((e) => e.nw), ins = new Set(N.filter((n) => n.nw).map((n) => n.id)); ne.forEach((e) => { ins.add(e.f); ins.add(e.t); });
   meshes.forEach((m) => { const n = m.userData; m.material.opacity = ins.has(n.id) ? 1 : 0.05; m.scale.setScalar(n.base); });
-  setLines(ne, .2); showHalos((h) => N.some((n) => n.halo === h && ins.has(n.id)));
+  setLines(ne, .2); setDash([]); showHalos((h) => N.some((n) => n.halo === h && ins.has(n.id)));
   clearLabels(); N.filter((n) => n.nw).sort((a, b) => b.deg - a.deg).slice(0, 8).forEach((n) => addLabel(n, "#ffd27a"));
   $("ttl").textContent = "New today"; $("back").hidden = false;
   $("cnt").textContent = N.filter((n) => n.nw).length + " new knots · " + ne.length + " new links (last 24 hours)";
   paintChips();
 }
 function focus(n) {
-  FOCUS = n; SEC = null; const near = new Set([n.id, ...(ADJ[n.id] || []).map((x) => x.o)]);
+  const inf = IADJ[n.id] || [];
+  FOCUS = n; SEC = null; const near = new Set([n.id, ...(ADJ[n.id] || []).map((x) => x.o), ...inf.flatMap((x) => [x.f, x.t])]);
   meshes.forEach((m) => { const on = near.has(m.userData.id); m.material.opacity = on ? 1 : 0.06; m.scale.setScalar(m.userData.base * (m.userData === n ? 1.8 : on ? 1.2 : 1)); });
-  setLines(E.filter((e) => e.f === n.id || e.t === n.id), .85); showHalos((h) => N.some((k) => k.halo === h && near.has(k.id)));
+  setLines(E.filter((e) => e.f === n.id || e.t === n.id), .85); setDash(inf); showHalos((h) => N.some((k) => k.halo === h && near.has(k.id)));
   clearLabels(); [...near].map((id) => BY[id]).forEach((k) => addLabel(k));
   dist = Math.min(dist, 120);
   const cnt = (ADJ[n.id] || []).length, word = cnt === 1 ? " link" : " links";
@@ -249,6 +261,44 @@ function focus(n) {
     r.appendChild(i); r.appendChild(el("b", null, o.name)); r.appendChild(el("span", null, x.t.replace(/_/g, " ")));
     r.addEventListener("click", () => focus(o)); l.appendChild(r);
   });
+  if (inf.length) {
+    l.appendChild(el("p", "k sec", "Worked out"));
+    inf.forEach((x) => { const mid = x.via === n.id, o = BY[x.f === n.id ? x.t : x.f], r = el("button", "row inf"); r.type = "button"; r.appendChild(el("i"));
+      r.appendChild(el("b", null, mid ? BY[x.f].name + " \u21e2 " + BY[x.t].name : o.name)); r.appendChild(el("span", null, x.rule === "loop" ? "money loop" : mid ? "through here" : "via " + BY[x.via].name));
+      r.addEventListener("click", () => showInf(x)); l.appendChild(r); });
+  }
+  $("sheet").classList.add("on"); $("sheet").scrollTop = 0; paintChips();
+}
+function worked() {
+  if (SEC === "_inf") { whole(); return; }
+  FOCUS = null; SEC = "_inf"; $("sheet").classList.remove("on");
+  const ins = new Set(), cnt = {}; I.forEach((x) => [x.f, x.t, x.via].forEach((id) => { if (id) { ins.add(id); cnt[id] = (cnt[id] || 0) + 1; } }));
+  meshes.forEach((m) => { const n = m.userData; m.material.opacity = ins.has(n.id) ? 1 : 0.05; m.scale.setScalar(n.base); });
+  setLines(parents(I), .45); setDash(I); showHalos(() => false);
+  clearLabels(); Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 8).forEach((id) => addLabel(BY[id], INF));
+  $("ttl").textContent = "Worked out"; $("back").hidden = false;
+  $("cnt").textContent = I.length + " links the hub reasoned out · solid = stated, dashed = worked out";
+  paintChips();
+}
+function showInf(x) {
+  const ids = [x.f, x.t].concat(x.via ? [x.via] : []), set = new Set(ids), loop = x.rule === "loop";
+  const cen = [0, 1, 2].map((c) => ids.reduce((t, id) => t + BY[id].p[c], 0) / ids.length), rad = Math.max(...ids.map((id) => Math.hypot(...BY[id].p.map((v, c) => v - cen[c]))));
+  FOCUS = {p: cen, lift: true}; SEC = null;
+  meshes.forEach((m) => { const on = set.has(m.userData.id); m.material.opacity = on ? 1 : 0.05; m.scale.setScalar(m.userData.base * (on ? 1.4 : 1)); });
+  setLines(parents([x]), .9); setDash([x]); showHalos(() => false); clearLabels(); ids.forEach((id) => addLabel(BY[id], INF));
+  dist = Math.max(45, HOME * (rad + 10) / 74);
+  const title = BY[x.f].name + (loop ? " \u21c4 " : " \u21e2 ") + BY[x.t].name;
+  $("ttl").textContent = title; $("back").hidden = false; $("cnt").textContent = "worked out, not stated";
+  $("s-n").textContent = title; $("s-k").textContent = RULE[x.rule] || x.rule;
+  const tg = $("s-t"); tg.textContent = "";
+  const a = el("button", "asm", "ASSUMED"); a.type = "button"; a.setAttribute("aria-expanded", "false"); tg.appendChild(a);
+  if (x.size) tg.appendChild(el("span", null, x.size));
+  const l = $("s-l"); l.textContent = "";
+  const note = el("p", "k", "The hub reasoned this from the two links below. No source says it directly."); note.hidden = true; l.appendChild(note);
+  a.addEventListener("click", () => { note.hidden = !note.hidden; a.setAttribute("aria-expanded", String(!note.hidden)); });
+  l.appendChild(el("p", "why", x.why));
+  l.appendChild(el("p", "k sec", "Stands on"));
+  x.par.forEach((p) => { const d = el("div", "par"); d.appendChild(el("b", null, BY[p[0]].name + " " + p[2].replace(/_/g, " ") + " " + BY[p[1]].name)); d.appendChild(el("span", null, p[4] === "strong" ? "2+ sources" : p[4] === "faint" ? "1 source" : p[4])); if (p[3]) d.appendChild(el("small", null, p[3])); l.appendChild(d); });
   $("sheet").classList.add("on"); $("sheet").scrollTop = 0; paintChips();
 }
 function back() { whole(); }
@@ -257,8 +307,9 @@ $("back").addEventListener("click", back);
 function paintChips() { document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.s === SEC))); }
 function chips() {
   const box = $("chips"); box.textContent = "";
-  const mk = (s, name, color, count) => { const b = el("button", "chip"); b.type = "button"; b.dataset.s = s; const i = el("i"); i.style.background = color; b.appendChild(i); b.appendChild(document.createTextNode(name + " ")); b.appendChild(el("small", null, String(count))); b.addEventListener("click", () => s === "_bridge" || s === "_none" ? null : s === "_new" ? fresh24() : sector(s)); box.appendChild(b); return b; };
+  const mk = (s, name, color, count) => { const b = el("button", "chip"); b.type = "button"; b.dataset.s = s; const i = el("i"); i.style.background = color; b.appendChild(i); b.appendChild(document.createTextNode(name + " ")); b.appendChild(el("small", null, String(count))); b.addEventListener("click", () => s === "_bridge" || s === "_none" ? null : s === "_new" ? fresh24() : s === "_inf" ? worked() : sector(s)); box.appendChild(b); return b; };
   const nw = N.filter((n) => n.nw).length + E.filter((e) => e.nw).length; if (nw) mk("_new", "New today", "#ffd27a", N.filter((n) => n.nw).length);
+  if (I.length) mk("_inf", "Worked out", INF, I.length);
   ORDER.forEach((s) => { const c = N.filter((n) => n.st.includes(s)).length; if (c) mk(s, SN[s] || s, SC[s], c); });
   const br = N.filter((n) => n.st.length > 1).length; if (br) { const b = mk("_bridge", "In 2+ sectors", BRIDGE, br); b.disabled = true; }
   const no = N.filter((n) => !n.st.length).length; if (no) { const b = mk("_none", "No sector", NONE, no); b.disabled = true; }
@@ -270,11 +321,14 @@ function load(w) {
   BY = Object.fromEntries(N.map((n) => [n.id, n]));
   E = (w.e || []).map(([f, t, ty, nw]) => ({f, t, nw: !!nw, ty: ty || "linked"})).filter((e) => BY[e.f] && BY[e.t] && e.f !== e.t);
   ADJ = {}; E.forEach((e) => { BY[e.f].deg++; BY[e.t].deg++; (ADJ[e.f] = ADJ[e.f] || []).push({o: e.t, t: e.ty}); (ADJ[e.t] = ADJ[e.t] || []).push({o: e.f, t: e.ty}); });
+  I = (w.i || []).map(([f, t, via, rule, why, size, par]) => ({f, t, via, rule, why, size, par: par || []})).filter((x) => BY[x.f] && BY[x.t] && (!x.via || BY[x.via]) && x.par.every((p) => BY[p[0]] && BY[p[1]]));
+  IADJ = {}; I.forEach((x) => { [x.f, x.t, x.via].forEach((id) => { if (id) (IADJ[id] = IADJ[id] || []).push(x); }); });
   layout(); msg(""); chips(); build();
 }
 window.__loadWeb = load;
+window.__focusByName = (nm) => { const n = N.find((x) => x.name === nm); if (n) focus(n); };
 let SIG = "";
-const sig = (w) => (w.n || []).length + "/" + (w.e || []).length;
+const sig = (w) => (w.n || []).length + "/" + (w.e || []).length + "/" + (w.i || []).length;
 async function recheck(mcp) {
   if (document.hidden || FOCUS || SEC) return;
   try { const r = await mcp.callTool("Supabase", "execute_sql", {project_id: PROJECT, query: Q}); const w = parseRows(r && r.payload !== undefined ? r.payload : r)[0].w; if (SIG && sig(w) !== SIG) location.reload(); } catch (e) {}
