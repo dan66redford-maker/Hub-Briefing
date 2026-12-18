@@ -319,6 +319,7 @@ h2 em{letter-spacing:0;text-transform:none;font-size:12px;font-weight:500}
 .onword{outline:1.5px dashed var(--ink);outline-offset:-3px;border-radius:10px}
 .fl-side .room{height:100%}
 .tkey,.subk{color:var(--mute)}
+.mapdoor{text-decoration:none;color:var(--ink);min-height:112px}.mapdoor svg{width:64px;height:40px;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -336,6 +337,13 @@ h2 em{letter-spacing:0;text-transform:none;font-size:12px;font-weight:500}
   </section>
   <section id="calls" aria-label="Your calls" hidden></section>
   <section id="river" aria-label="The river: every job, cards a day to scale"></section>
+  <section id="maps" aria-label="The plumbing map and the day clock">
+    <h2><span>The drawings</span><em>read Dec 16</em></h2>
+    <div class="two">
+      <a class="bf mapdoor" data-map="flow"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="6" y="2" width="14" height="8" rx="4" fill="none" stroke="#eaf2ff" stroke-dasharray="3 2"/><rect x="40" y="2" width="14" height="8" rx="4" fill="none" stroke="#eaf2ff" stroke-dasharray="3 2"/><rect x="9" y="10" width="8" height="8" fill="#5fd0ff"/><rect x="46" y="10" width="2" height="8" fill="#5fd0ff"/><rect x="2" y="18" width="60" height="9" rx="1.5" fill="#12356a" stroke="#5fd0ff"/><rect x="27" y="27" width="6" height="6" fill="#5fd0ff"/><rect x="14" y="33" width="36" height="6" rx="1.5" fill="#12356a" stroke="#5fd0ff"/><circle cx="30" cy="30" r="3" fill="#ffe27a" stroke="#0e2a52"/></svg><span class="t">Every pipe</span><span>tap a valve: time, model, reads, writes</span></a>
+      <a class="bf mapdoor" data-map="clock"><svg viewBox="0 0 64 40" aria-hidden="true"><line x1="6" y1="2" x2="6" y2="38" stroke="#5fd0ff" stroke-width="3"/><g stroke="rgba(234,242,255,.3)"><line x1="6" y1="8" x2="62" y2="8"/><line x1="6" y1="20" x2="62" y2="20"/><line x1="6" y1="32" x2="62" y2="32"/></g><rect x="11" y="4" width="22" height="6" rx="2" fill="#12356a" stroke="rgba(234,242,255,.5)"/><circle cx="15" cy="7" r="1.8" fill="#ff6a5c"/><rect x="11" y="14" width="22" height="6" rx="2" fill="#12356a" stroke="rgba(234,242,255,.5)"/><circle cx="15" cy="17" r="1.8" fill="#ffe27a"/><rect x="36" y="16" width="22" height="6" rx="2" fill="#12356a" stroke="rgba(234,242,255,.5)"/><circle cx="40" cy="19" r="1.8" fill="#8ea3c4"/><rect x="11" y="27" width="22" height="6" rx="2" fill="#12356a" stroke="rgba(234,242,255,.5)"/><circle cx="15" cy="30" r="1.8" fill="#ff7ddc"/></svg><span class="t">Day clock</span><span>every timer on one day</span></a>
+    </div>
+  </section>
   <section id="briefs" aria-label="Briefs"></section>
   <section id="web" aria-label="The web"></section>
   <section id="grow" aria-label="Growing"></section>
@@ -894,6 +902,7 @@ function chainEl(ch) {
   return d;
 }
 let DEVS = [];
+document.querySelectorAll(".mapdoor").forEach((a) => { const w = a.dataset.map; if (window.__OPSAPP) a.href = "map.html#" + w; else { a.href = "https://claude.ai/artifact/Ekgse2sgABEd2BYCsG7Tmj"; a.target = "_blank"; a.rel = "noopener"; a.setAttribute("aria-label", (w === "clock" ? "Day clock" : "Every pipe") + ": opens the Hub plumbing map" + (w === "clock" ? ", then tap Clock" : "")); } });
 function loadDevs() { if (!MCP || window.__OPSAPP) return; sql("select public.ops_devices_pending() as j").then((r) => { let j = r[0].j; if (typeof j === "string") j = JSON.parse(j); DEVS = j || []; if (!BUSY) renderCalls(); }).catch(() => {}); }
 async function devAct(h, kind, b) {
   if (!/^[0-9a-f]{64}$/.test(h) || !["approve", "revoke"].includes(kind)) return; b.disabled = true; b.textContent = "Saving…";

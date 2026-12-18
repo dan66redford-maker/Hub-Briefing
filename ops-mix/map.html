@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0e2a52">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub plumbing map</title>
+<meta name="claude:search" content="A blueprint-style flow map of every pipe and scheduled task in Daniel's hub, read live on Dec 16, 2026. Tap any valve to see when it fires, which model runs it, what it reads and what it writes. A second view lays every task on a day clock. Also called the Ops floor plumbing map or pipe map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* One visual world: an engineer's blueprint. Water is cyan, valves glow by model (cool = cheap, hot = costly). Single theme by choice. */
+:root{color-scheme:dark;--paper:#0e2a52;--paper2:#12356a;--ink:#eaf2ff;--dim:#9db6dc;--line:rgba(234,242,255,.22);--water:#5fd0ff;
+--m0:#eaf2ff;--mb:#8ea3c4;--mh:#ffe27a;--ms:#ffa24a;--mo:#ff6a5c;--mf:#ff7ddc;--warn:#ffc49a;
+--f:"Space Grotesk",ui-sans-serif,system-ui,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f);font-variant-numeric:tabular-nums}
+body{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:26px 26px;background-attachment:local}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--mh);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:18px 16px 10px;max-width:520px;margin:0 auto}
+h1{font-size:26px;line-height:1.05;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+.asof{font-size:12px;color:var(--dim);margin:0 0 12px}
+.stats{display:flex;gap:8px;margin:0 0 12px}
+.stat{flex:1;background:var(--paper2);border:1px solid var(--line);border-radius:10px;padding:8px 8px 7px;text-align:left;cursor:pointer;min-height:58px}
+.stat b{display:block;font-size:22px;line-height:1}
+.stat span{font-size:11px;color:var(--dim);line-height:1.15;display:block;margin-top:3px}
+.stat[aria-pressed="true"]{border-color:var(--mh);background:#1b4380}
+.tabs{display:flex;background:var(--paper2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px}
+.tabs button{flex:1;border:0;background:none;border-radius:999px;padding:9px 0;font-weight:600;font-size:14px;cursor:pointer;color:var(--dim)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.key{display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 0 0;font-size:11px;color:var(--dim);align-items:center}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.key2{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;font-size:11px;color:var(--dim);align-items:center}
+.key2 svg{vertical-align:-4px;margin-right:4px}
+</style>
+<header>
+  <a href="./" style="display:inline-flex;align-items:center;min-height:44px;color:#9db6dc;text-decoration:none;font-weight:600;font-size:14px">&lsaquo; Ops floor</a>
+  <h1>Hub plumbing map</h1>
+  <p class="asof">Read live Dec 16, 2026. Effort level is not stored anywhere, so it shows as not recorded.</p>
+  <div class="stats" id="stats"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-flow" aria-selected="true" aria-controls="flow">Flow</button>
+    <button role="tab" id="tab-clock" aria-selected="false" aria-controls="clock">Clock</button>
+  </div>
+  <div class="key" id="key"></div>
+  <div class="key2">
+    <span><svg width="26" height="14"><rect x="1" y="1" width="24" height="12" rx="6" fill="none" stroke="#eaf2ff" stroke-dasharray="3 2"/></svg>outside</span>
+    <span><svg width="26" height="14"><rect x="1" y="1" width="24" height="12" rx="2" fill="rgba(95,208,255,.28)" stroke="#5fd0ff"/></svg>stored</span>
+    <span><svg width="26" height="14"><rect x="1" y="1" width="24" height="12" rx="4" fill="#eaf2ff"/></svg>you see it</span>
+    <span><svg width="18" height="18"><circle cx="9" cy="9" r="4.5" fill="#ffe27a"/><circle cx="9" cy="9" r="8" fill="none" stroke="#eaf2ff" stroke-dasharray="2 2"/></svg>not on the Ops floor</span>
+    <span><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#eaf2ff"/><text x="8" y="11.5" text-anchor="middle" font-size="10" font-weight="700" fill="#0e2a52">≠</text></svg>registry says otherwise</span>
+    <span><svg width="26" height="14"><rect x="0" y="1" width="26" height="12.5" fill="#5fd0ff"/></svg>blue pipe width = 100 cards a day</span>
+  </div>
+</header>
+
+<style>
+main{max-width:520px;margin:0 auto}
+figure{margin:0}
+.wrap{position:relative}
+#map{display:block;width:100%;height:auto;touch-action:manipulation}
+.sent{position:absolute;left:0;width:1px;pointer-events:none}
+figcaption{font-size:12px;color:var(--dim);padding:6px 16px 28px}
+#map text{font-family:var(--f);fill:var(--ink)}
+.ln{font-size:10.5px;font-weight:600}
+.ls{font-size:9px;fill:var(--dim)!important}
+.lw{font-size:9px;fill:var(--warn)!important;font-weight:600}
+.nl{font-size:10.5px;font-weight:600}
+.tl{font-size:10.5px;font-weight:700;letter-spacing:.09em}
+.bh{font-size:10px;font-weight:700;letter-spacing:.14em;fill:var(--dim)!important}
+.src rect{fill:var(--paper);stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3}
+.tank rect.t0{fill:var(--paper2);stroke:var(--water);stroke-width:1.4}
+.tank rect.t1{fill:var(--water);opacity:.26}
+.out rect{fill:var(--ink)}
+.out text{fill:var(--paper)!important}
+.off rect{opacity:.45}.off text{opacity:.6}
+.pc{stroke:var(--water);fill:none;opacity:.9}
+.pf{stroke:#fff;fill:none;opacity:.0;stroke-dasharray:3 13;stroke-linecap:round}
+.run .pf{opacity:.75;animation:fl 1.1s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-16}}
+.pt{stroke:var(--ink);fill:none;stroke-width:1.5;opacity:.6}
+.pl{stroke:var(--ink);fill:none;stroke-width:1.2;opacity:.45;stroke-dasharray:1.5 3.5}
+.px{stroke:var(--dim);fill:none;stroke-width:1.5;stroke-dasharray:3 3;opacity:.7}
+.valve{cursor:pointer}.node{cursor:pointer}
+.valve .vc{stroke:var(--paper);stroke-width:2.5}
+.valve .gh{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2.5 2.5}
+.valve .mb{fill:var(--ink)}.valve .mt{fill:var(--paper)!important;font-size:9px;font-weight:700}
+.sel .d,.filt .d{opacity:.16;transition:opacity .2s}
+.sel .d.hot,.filt .d.hot{opacity:1}
+.ovi{stroke:var(--water);stroke-width:1.6;stroke-dasharray:4 3;fill:none}
+.ovo{stroke:var(--mh);stroke-width:1.6;fill:none}
+</style>
+<main>
+<section id="flow" role="tabpanel" aria-labelledby="tab-flow">
+  <figure>
+    <div class="wrap" id="wrap">
+      <svg id="map" viewBox="0 0 390 1640" role="img" aria-label="Flow map of the hub: posts enter through taps at the top, collect as cards, pass the sifter, feed the web of knots and links, and leave as the brief, player cards, scanner and other pages."></svg>
+    </div>
+    <figcaption>Water runs top to bottom. Blue pipes are cards, drawn to scale from the last 7 days. Thin lines carry numbers or checks, not to scale. Tap a valve for its time, model, reads and writes.</figcaption>
+  </figure>
+</section>
+
+<style>
+#clock{padding:0 0 40px}
+.chead{padding:0 16px 10px;font-size:12px;color:var(--dim)}
+.hourly{display:flex;gap:8px;padding:0 16px 12px;flex-wrap:wrap}
+.hourly button{border:1px solid var(--line);background:var(--paper2);border-radius:999px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.hourly i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+#day{position:relative;margin:0 8px 0 0}
+.hr{position:absolute;left:0;width:100%;border-top:1px solid var(--line);font-size:10px;color:var(--dim);padding:2px 0 0 10px}
+.hr.big{color:var(--ink);font-weight:600;border-top-color:rgba(234,242,255,.5)}
+.gap{position:absolute;left:0;width:100%;text-align:center;font-size:11px;color:var(--dim);border-top:1px dashed var(--dim);border-bottom:1px dashed var(--dim);display:flex;align-items:center;justify-content:center}
+.stripe{position:absolute;width:5px;border-radius:3px;opacity:.8}
+.ev{position:absolute;height:19px;border-radius:5px;border:0;background:var(--paper2);box-shadow:inset 0 0 0 1px var(--line);padding:0 6px 0 16px;font-size:10.5px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;line-height:19px}
+.ev::before{content:"";position:absolute;left:5px;top:5.5px;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.ev.rare{background:transparent;box-shadow:inset 0 0 0 1px var(--dim);color:var(--dim)}
+.ev.rare::before{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+.ev small{font-weight:500;color:var(--dim);margin-left:4px}
+</style>
+<section id="clock" role="tabpanel" aria-labelledby="tab-clock" hidden>
+  <p class="chead" id="chead"></p>
+  <div class="hourly" id="hourly"></div>
+  <div id="day"></div>
+  <p class="chead" style="padding-top:14px">Solid = every day or every weekday. Outline = weekly or rarer. Detroit time, to scale.</p>
+</section>
+</main>
+
+<style>
+#sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:#f3f7ff;color:#0e2a52;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.45);transform:translateY(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s;max-height:62vh;overflow:auto;padding:14px 16px 22px;z-index:5}
+#sheet.open{transform:none;visibility:visible;transition:transform .22s ease}
+#sheet h2{font-size:18px;margin:0 36px 8px 0;line-height:1.15}
+#sx{position:absolute;right:10px;top:8px;width:40px;height:40px;border:0;background:none;font-size:22px;color:#0e2a52;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.chip{font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;background:#dfe8f7}
+.chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;border:1px solid rgba(14,42,82,.35)}
+.chip.nr{background:none;box-shadow:inset 0 0 0 1px #9db0cc;color:#4a6289}
+dl{margin:0;display:grid;grid-template-columns:74px 1fr;gap:7px 10px;font-size:13px}
+dt{color:#4a6289;font-weight:600}dd{margin:0}
+dd.warn{background:#ffe9d6;border-radius:6px;padding:4px 7px}
+.tag{font-size:9.5px;font-weight:700;letter-spacing:.06em;border-radius:3px;padding:1px 4px;margin-left:5px;vertical-align:1px;background:#0e2a52;color:#f3f7ff}
+.tag.a{background:#b65a00}.tag.q{background:#7a1f6b}
+.go{border:0;background:#dfe8f7;border-radius:6px;padding:5px 9px;margin:0 6px 6px 0;font-size:12.5px;font-weight:600;color:#0e2a52;cursor:pointer}
+.lg{font-size:11px;color:#4a6289;margin:10px 0 0}
+body.pad{padding-bottom:64vh}
+</style>
+<div id="sheet" role="dialog" aria-label="Details"><button id="sx" aria-label="Close">×</button><div id="sb"></div></div>
+
+<script>
+/* ---------- data: every row read live on Dec 16, 2026 (task list, hub registry, database timers, Base44 job list, 7-day counts) ---------- */
+const MODELS={none:["No AI","--m0"],b44:["Base44, model not shown","--mb"],haiku:["Haiku","--mh"],sonnet:["Sonnet","--ms"],opus:["Opus","--mo"],fable:["Fable","--mf"]};
+/* nodes: kind, cx, cy, w, h, label, sub, what it is */
+const N={
+sx:["src",40,40,62,28,"X",,"Accounts you follow on X, pulled through TwitterAPI.io."],
+swa:["src",118,40,62,28,"WhatsApp",,"The CaktusJxck WhatsApp channel."],
+syt:["src",196,40,62,28,"YouTube",,"Ten market channels."],
+sgeo:["src",274,40,62,28,"Geo video",,"Five geopolitics channels on YouTube."],
+sfr:["src off",350,40,62,28,"Fronts",,"Fronts geopolitics feed. Switched off on purpose."],
+ssec:["src",159,92,64,28,"SEC",,"New 8-K and 6-K filings."],
+sfrt:["src",235,92,64,28,"Frontier",,"AI research, robotics, biotech and frontier science feeds."],
+sor:["src",312,92,64,28,"OpenRouter",,"OpenRouter model usage numbers."],
+new:["tank",195,163,362,46,"CARDS  ·  NEW","360 arrive a day · 305 waiting","Table: cards, not yet sorted. Every source lands here first."],
+sorted:["tank",195,288,270,84,"CARDS  ·  SORTED","8,804 cards in all","Table: cards, after the sifter has filed them."],
+alerts:["tank",75,412,48,18,"alerts",,"Table: cascade_alerts. Cards flagged as possible emergencies."],
+web:["tank",195,420,180,56,"WEB","617 knots · 764 links","Tables: nodes and edges. The web of companies, people and how they connect."],
+casc:["tank",105,583,130,46,"CASCADES","47 so far","Tables: cascades and their effects."],
+verd:["tank",250,629,120,46,"VERDICTS","131 since Dec 15","Table: inference_verdicts. Judged worked-out links."],
+o_web:["out",105,650,84,28,"Web page",,"The web side page. Reads the hub live when you open it."],
+srh:["src",52,712,76,28,"Robinhood",,"Robinhood market data: quotes, history, filings index, scans. Read only."],
+o_scan:["out",52,824,76,28,"Scanner",,"Scanner tables and the Top 25 page."],
+o_pc:["out",141,824,80,28,"Player cards",,"The live Market player cards page and its daily row."],
+o_13f:["out",238,824,76,28,"13F board",,"The 13F Trending page."],
+o_sm:["out",326,824,80,28,"Smart money",,"The Smart money ranking page."],
+o_prev:["out",141,910,84,28,"Card preview",,"Player cards preview page. Waits for your approval."],
+o_brief:["out",290,910,80,28,"Brief",,"The briefing page, Betty's voice lines and the iMessage ping."],
+opslog:["tank",195,1061,110,42,"OPS LOG","health of every job","Tables: ops_checks, ops_actions, ops_reports."],
+o_floor:["out",324,1061,80,28,"Ops floor",,"The Ops floor page. Reads the ops log live when you open it."],
+o_report:["out",195,1136,96,28,"Report + ping",,"The morning ops report and an iMessage if something needs you."],
+slo:["tank",330,1136,84,28,"SLO log",,"Table: slo_checks. A nightly pass or fail on promises like the brief being on time."],
+s_hire:["src",58,1239,88,28,"Hirebase",,"Hirebase job postings."],
+s_zip:["src",58,1275,88,28,"ZipRecruiter",,"ZipRecruiter searches plus its job alert emails in Gmail."],
+o_car:["out",330,1257,96,64,"Career app",,"Your Career app on Base44. Its own system, not a hub pipe."],
+s_fil:["src",58,1325,88,28,"Filings + web",,"Company filings and reporting."],
+s_rwa:["src",58,1361,88,28,"RWA.xyz",,"Public RWA.xyz pages."],
+o_for:["out",330,1343,96,64,"Idea Forest",,"The Idea Forest fact base. Only these two jobs write to it."],
+s_13:["src",58,1411,88,28,"SEC 13F",,"Fund holdings filings."],
+s_con:["src",58,1447,88,28,"Congress",,"Congress trade reports."],
+s_rh2:["src",58,1483,88,28,"Robinhood",,"Robinhood SEC filing index."],
+hb:["tank",330,1447,96,100,"HOME-BASE","data files","Data files in your Home-base repo."],
+s_hub:["src",58,1533,88,28,"Hub values",,"Live values in the hub that Forest pins point at."],
+o_pin:["tank",330,1533,96,28,"Forest pins",,"Table: forest_pins."]
+};
+/* tasks. v = valve x,y. p = main pipe. pw = cards a day / 8. k: c cards, t thin, x dry. fl: y on floor, n not, a auto-drawn (assumed), s built in floor code */
+const T={
+x:{n:"X accounts pipe",m:"none",h:"Database timer, 6 groups",w:"Every hour, 6 am to 11 pm",hr:[6,23,7],v:[40,66],p:"M40,54V140",pw:33,k:"c",r:["sx"],o:["new"],last:"Today 5:11 pm",fl:"y",flow:"263 cards a day",note:"Plain code. Stops when TwitterAPI.io credits run out."},
+wa:{n:"WhatsApp sweep",c:"WhatsApp",m:"haiku",h:"Claude task",w:"Weekdays 1:00 pm and 9:00 pm",t:[[13,0],[21,0]],d:"M-F",v:[118,66],p:"M118,54V140",pw:9,k:"c",r:["swa"],o:["new","A digest message to you"],last:"Today 1:07 pm, ok",fl:"y",flow:"74 cards a day"},
+yt:{n:"YouTube sweep",c:"YouTube",m:"haiku",h:"Claude task",w:"Daily 7:10 pm",t:[[19,10]],v:[196,66],p:"M196,54V140",pw:2,k:"c",r:["syt"],o:["new"],last:"Dec 15, 7:10 pm, ok",fl:"y",flow:"About 8 cards a day, together with Geo video",note:"Also tags voices and chart levels for the player cards."},
+geo:{n:"Geopolitics YouTube sweep",c:"Geo video",m:"haiku",h:"Claude task",w:"Daily 6:52 pm",t:[[18,52]],v:[274,66],p:"M274,54V140",pw:2,k:"c",r:["sgeo"],o:["new"],last:"Dec 15, 6:52 pm, ok",fl:"y"},
+fronts:{n:"Fronts RSS sweep",m:"none",h:"Base44, now inactive",w:"Was daily 6:47 pm",off:1,v:[350,66],p:"M350,54V84",k:"x",r:["sfr"],o:["new"],last:"Dec 14, 6:50 pm",fl:"a",flow:"0 cards since Nov 26",mis:"Registry: retired Dec 7. Base44 kept running it until Dec 14."},
+sec:{n:"SEC filings",m:"b44",h:"Base44",w:"Saturdays 6:20 pm",t:[[18,20]],d:"Sat",v:[159,123],p:"M159,106V140",pw:2,k:"c",r:["ssec"],o:["new"],last:"Dec 12, 6:22 pm, ok",fl:"y",flow:"15 cards a week",mis:"Registry: Claude task on Haiku, 5:20 pm. Real: Base44, 6:20 pm."},
+frontier:{n:"Frontier sweep",m:"none",h:"Base44, no AI",w:"6:05 am and 6:05 pm",t:[[6,5],[18,5]],v:[235,123],p:"M235,106V140",pw:2,k:"c",r:["sfrt"],o:["new"],last:"Today 6:07 am, ok",fl:"a",flow:"6 cards a day",mis:"Not in the registry. Added Dec 15."},
+openrouter:{n:"OpenRouter usage",c:"OpenRouter",m:"none",h:"Database timer",w:"Daily 10:17 am",t:[[10,17]],v:[312,123],p:"M312,106V140",pw:2,k:"c",r:["sor"],o:["new"],last:"Today 10:17 am",fl:"y",flow:"1 card a day"},
+sifter:{n:"Sifter",m:"b44",h:"Base44",w:"6:25 am and 9:25 pm",t:[[6,25],[21,25]],v:[195,216],p:"M195,186V246",pw:44,k:"c",r:["new"],o:["sorted"],last:"Today 6:26 am, ok",fl:"y",flow:"353 cards a day",pile:"305 waiting",mis:"Registry: Claude task on Haiku, 6:30. Real: Base44, 6:25.",lb:[224,213,"",["Sifter","353 a day"]]},
+stories:{n:"Story digger",c:"Stories",m:"b44",h:"Base44",w:"Nightly 9:51 pm",t:[[21,51]],v:[30,226],p:"M60,270H30V186",pw:2,k:"c",r:["sorted","The internet"],o:["new"],last:"Dec 15, 9:56 pm, ok",fl:"y",flow:"7 story cards a day",mis:"Registry: Claude task on Sonnet. Real: Base44.",lb:[43,223,"",["Stories","7 a day"]]},
+deep:{n:"Deep reader",m:"haiku",h:"Claude task",w:"6:45 am and 9:45 pm",t:[[6,45],[21,45]],v:[360,281],p:"M330,262H360V300H330",pw:4.5,k:"c",r:["sorted","The internet"],o:["sorted"],last:"Today 6:45 am, ok",fl:"y",flow:"25 read and 11 skipped a day",pile:"1,251 waiting",note:"Cards older than 10 days drop out unread.",lb:[322,279,"end",["Deep read","25 a day","!1,251 waiting"]]},
+unsorted:{n:"Unsorted review",c:"Unsorted",m:"b44",h:"Base44",w:"Sundays 6:40 pm",t:[[18,40]],d:"Sun",v:[34,308],p:"M60,296H34V320H60",pw:2,k:"c",r:["sorted"],o:["sorted","An email to you"],last:"Dec 13, 6:42 pm, ok",fl:"y",pile:"578 waiting",lb:[68,306,"",["Unsorted","Sundays"]]},
+crawler:{n:"Crawler",m:"sonnet",h:"Claude task",w:"Nightly 10:10 pm",t:[[22,10]],v:[195,361],p:"M195,330V392",pw:33,k:"c",r:["sorted"],o:["web"],last:"Dec 15, 10:10 pm, ok",fl:"y",flow:"262 cards a day",pile:"3,374 waiting",q:"The registry says it clears 120 a night. The 7-day count is more than double. Why: not checked yet.",lb:[220,352,"",["Crawler","262 a day","!3,374 waiting"]]},
+echeck:{n:"Emergency check",c:"Emerg. check",m:"b44",h:"Base44",w:"6:20 am and 9:20 pm",t:[[6,20],[21,20]],v:[75,372],p:"M75,330V403",k:"t",r:["sorted"],o:["alerts"],last:"Today 6:20 am, ok",fl:"a",flow:"50 cards judged a day",mis:"No registry row of its own. The one emergency row points at the builder.",lb:[63,369,"end",["Emergency","check"]]},
+ebuild:{n:"Emergency builder",c:"Emerg. builder",m:"haiku",h:"Claude task",w:"6:35 am and 9:35 pm",t:[[6,35],[21,35]],v:[75,470],p:"M75,421V560",k:"t",r:["alerts","web","The internet"],o:["casc"],last:"Today 6:35 am, ok",fl:"y",note:"Usually finds nothing to build.",mis:"Registry: Sonnet at 6:25. Real: Haiku at 6:35.",lb:[63,467,"end",["Emergency","builder"]]},
+knots:{n:"Stock prices for knots",c:"Knot prices",m:"haiku",h:"Claude task",w:"Weekdays 6:20 pm",t:[[18,20]],d:"M-F",v:[315,420],p:"M345,748V420H285",k:"t",r:["srh","RWA.xyz, on Mondays"],o:["web"],last:"Dec 15, 6:20 pm, ok",fl:"y",mis:"Registry: 5:20 pm. Real: 6:20 pm.",lb:[314,398,"middle",["Knot prices"]]},
+casc:{n:"Cascade sweep",c:"Cascades",m:"sonnet",h:"Claude task",w:"Mon, Wed, Fri 10:50 pm",t:[[22,50]],d:"MWF",v:[135,500],p:"M135,448V560",k:"t",r:["web","sorted","The internet"],o:["casc"],last:"Dec 14, 10:50 pm, ok",fl:"y",flow:"19 cascades this week, with the builder",lb:[148,497,"",["Cascade","sweep"]]},
+finder:{n:"Inference finder",c:"Inf. finder",m:"none",h:"Database timer",w:"Nightly 10:50 pm",t:[[22,50]],v:[250,474],p:"M250,448V491",k:"t",r:["web"],o:["Waiting lists of proposed links"],last:"Green on the last check",fl:"y",flow:"1,020 links proposed since Dec 15",lb:[263,477,"",["Finder"]]},
+isweep:{n:"Inference sweep",c:"Inf. sweep",m:"haiku",h:"Claude task",w:"Nightly 11:07 pm",t:[[23,7]],v:[250,508],p:"M250,491V525",k:"t",r:["Proposed links"],o:["verd"],last:"Dec 15, 11:07 pm, ok",fl:"y",pile:"862 waiting",note:"Layer 1 of 3. No web. Throws out plain misses, 60 a night.",lb:[263,506,"",["Sweep","!862 waiting"]]},
+ifacts:{n:"Inference facts pass",c:"Inf. facts",m:"sonnet",h:"Claude task",w:"Nightly 11:24 pm",t:[[23,24]],v:[250,542],p:"M250,525V559",k:"t",r:["Proposed links","The internet"],o:["verd"],last:"Dec 15, 11:24 pm, ok",fl:"y",pile:"899 waiting",note:"Layer 2 of 3. Looks things up online, 12 a night.",lb:[263,540,"",["Facts","!899 waiting"]]},
+idepth:{n:"Inference depth pass",c:"Inf. depth",m:"fable",h:"Claude task",w:"Nightly 12:20 am",t:[[0,20]],v:[250,576],p:"M250,559V606",k:"t",r:["Proposed links","The internet"],o:["verd"],last:"Today 12:20 am, ok",fl:"y",pile:"2 waiting",note:"Layer 3 of 3. Final call on up to 10 a night.",lb:[263,574,"",["Depth","2 waiting"]]},
+scanner:{n:"Top 25 scanner",c:"Scanner",m:"haiku",h:"Claude task",w:"Weekdays 6:37 pm",t:[[18,37]],d:"M-F",v:[52,780],p:"M52,748V810",k:"t",r:["srh"],o:["o_scan"],last:"Dec 15, 6:37 pm, ok",fl:"y",mis:"Registry: 5:37 pm. Real: 6:37 pm."},
+pcd:{n:"Player cards daily refresh",c:"Cards daily",m:"sonnet",h:"Claude task",w:"Nightly 10:36 pm",t:[[22,36]],v:[130,780],p:"M130,748V810",k:"t",r:["srh","sorted","nebius.com prices"],o:["o_pc"],last:"Dec 15, 10:36 pm, ok",fl:"y",lb:[118,783,"end",["daily"]]},
+pcp:{n:"Player cards shared prices",c:"Card prices",m:"haiku",h:"Claude task",w:"Weekdays 10:17, 12:17, 2:17, 4:17",t:[[10,17],[12,17],[14,17],[16,17]],d:"M-F",v:[152,780],p:"M152,748V810",k:"t",r:["srh"],o:["o_pc"],last:"Today 2:19 pm, ok",fl:"n",lb:[164,783,"",["prices"]]},
+b13:{n:"13F board weekly refresh",c:"13F refresh",m:"haiku",h:"Claude task",w:"Tuesdays 10:47 am",t:[[10,47]],d:"Tue",v:[238,780],p:"M238,748V810",k:"t",r:["srh","hb"],o:["o_13f","hb"],last:"Dec 15, 10:51 am, ok",fl:"n"},
+sm:{n:"Smart money ranking prices",c:"Smart money",m:"haiku",h:"Claude task",w:"Nightly 11:50 pm",t:[[23,50]],v:[326,780],p:"M326,748V810",k:"t",r:["srh"],o:["o_sm"],last:"Dec 15, 11:50 pm",fl:"y"},
+voices:{n:"Voices price lines refresh",c:"Voices",m:"opus",h:"Claude task",w:"Sundays 6:33 pm",t:[[18,33]],d:"Sun",v:[141,940],p:"M141,956V924",k:"t",r:["sorted","YouTube transcripts","hb"],o:["o_prev","hb"],last:"Not run yet. First run Dec 20.",fl:"n",lb:[153,943,"",["Voices"]]},
+brief:{n:"Briefing writer",c:"Brief writer",m:"fable",h:"Claude task",w:"Weekdays 7:23 am and 7:23 pm",t:[[7,23],[19,23]],d:"M-F",v:[290,940],p:"M290,956V924",k:"t",r:["sorted","o_pc","o_scan","Past briefs","Up to 2 web searches"],o:["o_brief","Betty voice in the evening (ElevenLabs)","An iMessage to you"],last:"Today 7:23 am, ok",fl:"s",flow:"10 briefs this week",mis:"Not a registry row. The floor builds its lamp in code.",lb:[302,943,"",["Brief writer"]]},
+ocheck:{n:"Hourly shelf check",m:"none",h:"Database timer",w:"Every hour at :41",hr:[0,23,41],v:[84,1061],p:"M30,1061H140",k:"t",r:["Every job's output table"],o:["opslog"],last:"Today 1:41 pm",fl:"y",lb:[84,1046,"middle",["Hourly check"]]},
+oman:{n:"Ops manager",m:"haiku",h:"Claude task",w:"Daily 7:46 am",t:[[7,46]],v:[195,1101],p:"M195,1082V1122",k:"t",r:["opslog","The task list","The Base44 job list","GitHub run history"],o:["o_report","opslog"],last:"Today 7:46 am, ok",fl:"y",note:"Can fire up to 3 re-runs a day.",lb:[182,1104,"end",["Ops manager"]]},
+slo:{n:"SLO checks",m:"none",h:"Database timer",w:"Nightly 11:50 pm",t:[[23,50]],v:[330,1101],p:"M330,1082V1122",k:"t",r:["Brief audio and other outputs"],o:["slo"],last:"Timer is active",fl:"n",mis:"Not in the registry.",q:"Its first check still grades the old audio brief that was switched off Dec 9.",lb:[318,1104,"end",["SLO checks"]]},
+hire:{n:"Hirebase morning job pull",c:"Hirebase",m:"opus",h:"Claude task",w:"Daily 5:53 am",t:[[5,53]],v:[195,1239],p:"M102,1239H282",k:"t",r:["s_hire"],o:["o_car"],last:"Not run yet. Made today.",fl:"n"},
+zip:{n:"ZipRecruiter morning job search",c:"ZipRecruiter",m:"opus",h:"Claude task",w:"Daily 5:41 am",t:[[5,41]],v:[195,1275],p:"M102,1275H282",k:"t",r:["s_zip"],o:["o_car"],last:"Today 5:41 am, ok",fl:"n"},
+aitree:{n:"Weekly AI tree refresh",c:"AI tree",m:"sonnet",h:"Claude task",w:"Mondays 7:51 am",t:[[7,51]],d:"Mon",v:[195,1325],p:"M102,1325H282",k:"t",r:["s_fil","srh"],o:["o_for"],last:"Dec 14, 7:51 am, ok",fl:"y"},
+rwa:{n:"Monthly RWA snapshot",c:"RWA",m:"sonnet",h:"Claude task",w:"1st of the month, 8:53 am",t:[[8,53]],d:"1st",v:[195,1361],p:"M102,1361H282",k:"t",r:["s_rwa"],o:["o_for"],last:"Dec 1, 8:54 am, ok",fl:"y"},
+g13:{n:"13F board data",c:"13F data",m:"none",h:"GitHub job",w:"9:17 am on the 6th and 20th of Mar, Jun, Sep, Dec",t:[[9,17]],d:"Qtr",v:[195,1411],p:"M102,1411H282",k:"t",r:["s_13"],o:["hb"],last:"Green on the last check",fl:"y",note:"Runs an hour later in summer."},
+gcon:{n:"Congress trades",c:"Congress",m:"none",h:"GitHub job",w:"Tuesdays 8:23 am",t:[[8,23]],d:"Tue",v:[195,1447],p:"M102,1447H282",k:"t",r:["s_con"],o:["hb"],last:"Green on the last check",fl:"y",note:"Runs an hour later in summer."},
+flist:{n:"Player cards filing list refresh",c:"Filing list",m:"haiku",h:"Claude task",w:"Sundays 4:23 pm",t:[[16,23]],d:"Sun",v:[195,1483],p:"M102,1483H282",k:"t",r:["s_rh2"],o:["hb"],last:"Not run yet. First run Dec 20.",fl:"n"},
+pins:{n:"Forest pins refresh",c:"Forest pins",m:"none",h:"Database timer",w:"Nightly 11:43 pm",t:[[23,43]],v:[195,1533],p:"M102,1533H282",k:"t",r:["s_hub"],o:["o_pin"],last:"Green on the last check",fl:"y"},
+gsm:{n:"Grade the smart money ranking",m:"sonnet",h:"Claude task, one time",w:"Once: Feb 17, 2027, 6:30 pm",once:1,v:[120,1588],k:"t",r:["srh","Frozen ranking from Dec 7"],o:["A graded report to you"],last:"Waiting",fl:"n",lb:[133,1591,"",["Grade ranking"]]},
+gpl:{n:"Grade power-ledger predictions",m:"opus",h:"Claude task, one time",w:"Once: Mar 3, 2027, 2:17 pm",once:1,v:[262,1588],k:"t",r:["Company filings","5 predictions from Dec 1"],o:["A graded report to you","hb"],last:"Waiting",fl:"n",lb:[275,1591,"",["Grade ledger"]]},
+oldb:{n:"Old Betty audio briefs",m:"sonnet",h:"Claude tasks, switched off",w:"Were weekdays 8:07 am and 7:03 pm",off:1,v:[120,1622],k:"x",r:["sorted"],o:["Brief audio"],last:"Dec 9",fl:"y",mis:"Registry: both rows still active. Real: switched off Dec 9.",lb:[133,1625,"",["Old audio briefs"]]},
+xbm:{n:"X bookmarks pull",m:"none",h:"Database timer, paused",w:"Was 1:50 pm and 9:50 pm",off:1,v:[262,1622],k:"x",r:["sx"],o:["new"],last:"Never connected",fl:"y",lb:[275,1625,"",["X bookmarks"]]}
+};
+/* plain lines that belong to no task: [class, path] */
+const FEEDS=[["pt","M315,330V345H372V956H141"],["pt","M52,726V748H345"],["pl","M190,650H147"],["pl","M250,1061H284"]];
+const HEADS=[[14,1012,"WATCHERS"],[14,1200,"OUTSIDE THE HUB"],[14,1566,"ONE-TIME AND SWITCHED OFF"]];
+const BANDS=[[0,340],[330,670],[690,960],[1000,1150],[1190,1560]];
+
+/* ---------- drawing ---------- */
+const NS="http://www.w3.org/2000/svg",$=(i)=>document.getElementById(i);
+const S=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const H=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const col=(m)=>"var("+MODELS[m][1]+")";
+const map=$("map");
+S("defs",{},map).innerHTML='<marker id="ar" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L8,4L0,8z" fill="#eaf2ff"/></marker>';
+const gP=S("g",{},map),gN=S("g",{},map),gV=S("g",{},map),gO=S("g",{},map);
+const bandOf=(y)=>{let b=0;BANDS.forEach((r,i)=>{if(y>=r[0])b=i});return b};
+const bandG=BANDS.map(()=>S("g",{},gP));
+FEEDS.forEach(([c,d])=>S("path",{class:c+" d",d,"marker-end":"url(#ar)"},gP));
+HEADS.forEach(([x,y,s])=>{S("text",{x,y,class:"bh d"},gN).textContent=s});
+const key=(e,fn)=>{e.setAttribute("tabindex","0");e.setAttribute("role","button");e.addEventListener("click",fn);e.addEventListener("keydown",(k)=>{if(k.key==="Enter"||k.key===" "){k.preventDefault();fn()}})};
+for(const id in N){const [k,x,y,w,h,l,sub]=N[id];const g=S("g",{class:"node d "+k,"data-n":id},gN);
+  const rx=k.startsWith("src")?h/2:k==="tank"?3:6;
+  if(k==="tank"){S("rect",{class:"t0",x:x-w/2,y:y-h/2,width:w,height:h,rx},g);S("rect",{class:"t1",x:x-w/2+1,y:y-h/2+h*.42,width:w-2,height:h*.58-1,rx:2},g)}
+  else S("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx},g);
+  const small=h<24,ty=sub?y-2:y+3.6;
+  const t=S("text",{x,y:ty,"text-anchor":"middle",class:k==="tank"&&!small?"tl":"nl"},g);t.textContent=l;if(small)t.setAttribute("style","font-size:9px");
+  if(sub)S("text",{x,y:y+11,"text-anchor":"middle",class:"ls"},g).textContent=sub;
+  g.setAttribute("aria-label",l.replace(/\s+·\s+/," ")+(sub?": "+sub:""));key(g,()=>openNode(id));}
+for(const id in T){const t=T[id],[vx,vy]=t.v,g=bandG[bandOf(vy)];
+  if(t.p){ if(t.k==="c"){S("path",{class:"pc d","data-t":id,d:t.p,"stroke-width":t.pw},g);S("path",{class:"pf d","data-t":id,d:t.p,"stroke-width":Math.min(2.2,Math.max(1.2,t.pw/6))},g);
+      if(t.pw<6)S("path",{class:"d","data-t":id,d:t.p,fill:"none",stroke:"none","marker-end":"url(#ar)"},g);}
+    else S("path",{class:(t.k==="x"?"px":"pt")+" d","data-t":id,d:t.p,...(t.k==="x"?{}:{"marker-end":"url(#ar)"})},g);}
+  const v=S("g",{class:"valve d","data-t":id},gV);
+  S("circle",{cx:vx,cy:vy,r:17,fill:"transparent"},v);
+  if(t.fl==="n")S("circle",{class:"gh",cx:vx,cy:vy,r:12},v);
+  if(t.off)S("circle",{cx:vx,cy:vy,r:7.5,fill:"var(--paper)",stroke:col(t.m),"stroke-width":2,"stroke-dasharray":"3 2"},v);
+  else S("circle",{class:"vc",cx:vx,cy:vy,r:8,fill:col(t.m)},v);
+  if(t.mis){S("circle",{class:"mb",cx:vx+8,cy:vy-8,r:5.5},v);S("text",{class:"mt",x:vx+8,y:vy-4.8,"text-anchor":"middle"},v).textContent="≠"}
+  if(t.lb){const [lx,ly,an,lines]=t.lb;lines.forEach((s,i)=>{const w=s[0]==="!";S("text",{x:lx,y:ly+i*11.5,class:(i===0?"ln":w?"lw":"ls")+" d","data-t":id,...(an?{"text-anchor":an}:{})},gV).textContent=w?s.slice(1):s})}
+  v.setAttribute("aria-label",t.n+", "+MODELS[t.m][0]+", "+t.w);key(v,()=>openTask(id));}
+
+/* motion waits until its band is fully on screen (Home-base rule 4) */
+const wrap=$("wrap");
+BANDS.forEach(([a,b],i)=>{const s=H("div","sent");s.style.top=(a/1640*100)+"%";s.style.height=((b-a)/1640*100)+"%";s.dataset.i=i;wrap.appendChild(s)});
+if("IntersectionObserver" in window){const io=new IntersectionObserver((es)=>es.forEach((e)=>bandG[e.target.dataset.i].classList.toggle("run",e.intersectionRatio>=.95)),{threshold:[0,.95,1]});document.querySelectorAll(".sent").forEach((s)=>io.observe(s))}
+
+/* ---------- the sheet ---------- */
+const sheet=$("sheet"),sb=$("sb");let CUR=null;
+const nm=(x)=>N[x]?N[x][5].replace(/\s+·\s+/," ").replace(/^([A-Z ]+)$/,(s)=>s[0]+s.slice(1).toLowerCase()):x;
+function clearSel(){map.classList.remove("sel");map.querySelectorAll(".hot").forEach((e)=>e.classList.remove("hot"));gO.textContent=""}
+function closeSheet(){sheet.classList.remove("open");document.body.classList.remove("pad");clearSel();CUR=null}
+$("sx").addEventListener("click",closeSheet);
+document.addEventListener("keydown",(e)=>{if(e.key==="Escape")closeSheet()});
+function row(dl,k,v,cls){dl.appendChild(H("dt",null,k));const d=H("dd",cls);if(typeof v==="string")d.textContent=v;else d.appendChild(v);dl.appendChild(d);return d}
+function tag(d,s,c){const t=H("span","tag"+(c?" "+c:""),s);d.appendChild(t)}
+function listEl(a){const f=document.createDocumentFragment();a.forEach((x)=>{if(N[x]){const b=H("button","go",nm(x));b.addEventListener("click",()=>openNode(x));f.appendChild(b)}else{const s=H("span",null,x);s.style.cssText="display:inline-block;margin:0 8px 6px 0";f.appendChild(s)}});return f}
+function openTask(id){const t=T[id];clearSel();setFilter(null);CUR=id;sb.textContent="";
+  sb.appendChild(H("h2",null,t.n));
+  const c=H("div","chips");const m=H("span","chip");const i=H("i");i.style.background=col(t.m);m.appendChild(i);m.appendChild(document.createTextNode(MODELS[t.m][0]));c.appendChild(m);
+  if(t.m!=="none")c.appendChild(H("span","chip nr","Effort: not recorded"));c.appendChild(H("span","chip",t.h));sb.appendChild(c);
+  const dl=H("dl");row(dl,"Fires",t.w);row(dl,"Reads",listEl(t.r));row(dl,"Writes",listEl(t.o));
+  if(t.flow){tag(row(dl,"Flow",t.flow),"FACT")}
+  if(t.pile)row(dl,"Pile",t.pile);
+  row(dl,"Last ran",t.last);
+  const f={y:"Yes",n:"No. Nothing on the floor shows this task.",a:"Drawn by the floor's code, not by the registry.",s:"Yes, built in the floor's code."}[t.fl];const fd=row(dl,"Ops floor",f,t.fl==="n"?"warn":"");if(t.fl==="a")tag(fd,"ASSUMED","a");
+  if(t.mis)row(dl,"Mismatch",t.mis,"warn");
+  if(t.q)tag(row(dl,"Open",t.q,"warn"),"DON'T KNOW","q");
+  if(t.note)row(dl,"Note",t.note);
+  sb.appendChild(dl);sb.appendChild(H("p","lg","On the map: blue dashes = what it reads. Yellow = what it writes."));
+  if(!$("flow").hidden){map.classList.add("sel");map.querySelectorAll('[data-t="'+id+'"]').forEach((e)=>e.classList.add("hot"));
+    const [vx,vy]=t.v;
+    t.r.forEach((x)=>{if(N[x]){hot(x);S("line",{class:"ovi",x1:N[x][1],y1:N[x][2],x2:vx,y2:vy},gO)}});
+    t.o.forEach((x)=>{if(N[x]){hot(x);S("line",{class:"ovo",x1:vx,y1:vy,x2:N[x][1],y2:N[x][2],"marker-end":"url(#ar)"},gO)}});
+    showAt(vy)}
+  sheet.classList.add("open");sheet.scrollTop=0}
+const hot=(n)=>{const e=map.querySelector('[data-n="'+n+'"]');if(e)e.classList.add("hot")};
+function showAt(y){document.body.classList.add("pad");const r=map.getBoundingClientRect(),py=r.top+window.scrollY+y*(r.width/390);const top=py-window.innerHeight*.19;const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:Math.max(0,top),behavior:rm?"auto":"smooth"})}
+function openNode(id){const n=N[id];const fed=Object.keys(T).filter((k)=>T[k].o.includes(id)),feeds=Object.keys(T).filter((k)=>T[k].r.includes(id));
+  if(n[0].startsWith("src")&&feeds.length===1&&!fed.length){openTask(feeds[0]);return}
+  clearSel();setFilter(null);CUR=null;sb.textContent="";sb.appendChild(H("h2",null,nm(id)));
+  const c=H("div","chips");c.appendChild(H("span","chip",n[0].startsWith("src")?"Outside the hub":n[0]==="tank"?"Stored in the hub":"You see this"));sb.appendChild(c);
+  const dl=H("dl");row(dl,"What",n[7]||"");if(n[6])row(dl,"Now",n[6]);
+  const tl=(a)=>{const f=document.createDocumentFragment();a.forEach((k)=>{const b=H("button","go",T[k].n);b.addEventListener("click",()=>openTask(k));f.appendChild(b)});return f};
+  if(fed.length)row(dl,"Filled by",tl(fed));if(feeds.length)row(dl,"Read by",tl(feeds));
+  if(!fed.length&&!feeds.length)row(dl,"Tasks","None. It reads the hub live when opened.");
+  sb.appendChild(dl);
+  map.classList.add("sel");hot(id);fed.concat(feeds).forEach((k)=>map.querySelectorAll('[data-t="'+k+'"]').forEach((e)=>e.classList.add("hot")));
+  showAt(n[2]);sheet.classList.add("open");sheet.scrollTop=0}
+
+/* ---------- header: counts, filters, key ---------- */
+const live=Object.keys(T).filter((k)=>!T[k].off&&!T[k].once);
+const FIL={all:{l:"tasks on a timer",ids:live},nof:{l:"not on the Ops floor",ids:live.filter((k)=>T[k].fl==="n")},mis:{l:"registry says otherwise",ids:Object.keys(T).filter((k)=>T[k].mis)}};
+let FCUR=null;
+function setFilter(f){FCUR=f;map.classList.toggle("filt",!!f&&f!=="all");map.querySelectorAll(".fhot").forEach((e)=>e.classList.remove("hot","fhot"));
+  document.querySelectorAll(".stat").forEach((b)=>b.setAttribute("aria-pressed",String(b.dataset.f===f&&f!=="all")));
+  if(f&&f!=="all")FIL[f].ids.forEach((k)=>map.querySelectorAll('[data-t="'+k+'"]').forEach((e)=>e.classList.add("hot","fhot")))}
+Object.keys(FIL).forEach((f)=>{const b=H("button","stat");b.dataset.f=f;b.setAttribute("aria-pressed","false");b.appendChild(H("b",null,String(FIL[f].ids.length)));b.appendChild(H("span",null,FIL[f].l));
+  b.addEventListener("click",()=>{closeSheet();if($("flow").hidden)tab("flow");setFilter(FCUR===f||f==="all"?null:f)});$("stats").appendChild(b)});
+Object.keys(MODELS).forEach((m)=>{const s=H("span");const i=H("i");i.style.background=col(m);s.appendChild(i);s.appendChild(document.createTextNode(MODELS[m][0].replace(", model not shown","")));$("key").appendChild(s)});
+
+/* ---------- clock: one day, 5 am to 1 am, to scale ---------- */
+const PX=72,START=5,PILL=19,GAPH=34,dayEl=$("day");
+function buildClock(){if(dayEl.childNodes.length)return;const W=dayEl.clientWidth,L=52;
+  const yOf=(h,m)=>{let hh=h<START?h+24:h;return (hh-START)*PX+m/60*PX};
+  const total=20*PX;dayEl.style.height=(total+GAPH+10)+"px";
+  for(let h=START;h<=START+20;h++){const e=H("div","hr"+((h%24)%6===0?" big":""),((h%24)%12||12)+((h%24)<12?" am":" pm"));e.style.top=yOf(h%24,0)+(h===START+20?0:0)+"px";if(h===START+20)e.style.top=total+"px";dayEl.appendChild(e)}
+  const g=H("div","gap","1 am to 5 am: only the hourly check runs");g.style.top=(total+6)+"px";g.style.height=GAPH+"px";dayEl.appendChild(g);
+  const st=(a,b,x,c)=>{const s=H("div","stripe");s.style.cssText="left:"+x+"px;top:"+a+"px;height:"+(b-a)+"px;background:"+c;dayEl.appendChild(s)};
+  st(yOf(6,7),yOf(23,12),40,"var(--water)");st(0,total,46,"var(--dim)");
+  const ev=[];live.forEach((k)=>(T[k].t||[]).forEach(([h,m])=>ev.push({k,y:yOf(h,m),h,m})));ev.sort((a,b)=>a.y-b.y);
+  const end=[];ev.forEach((e)=>{let l=0;while(end[l]>e.y)l++;end[l]=e.y+PILL+1;e.l=l});const lanes=end.length,lw=(W-L-4)/lanes;ev.forEach((e)=>{const l=e.l;const t=T[e.k],b=H("button","ev"+(t.d&&t.d!=="M-F"?" rare":""));b.style.cssText="top:"+e.y+"px;left:"+(L+l*lw)+"px;width:"+(lw-3)+"px;--c:"+col(t.m);
+    b.appendChild(document.createTextNode(t.c||t.n));if(t.d)b.appendChild(H("small",null,t.d));b.setAttribute("aria-label",t.n+", "+t.w+", "+MODELS[t.m][0]);b.addEventListener("click",()=>openTask(e.k));dayEl.appendChild(b)});
+  const night=ev.filter((e)=>e.h>=21||e.h<1).length;$("chead").textContent=night+" of "+ev.length+" runs fire between 9 pm and 1 am. Dot = model.";
+  [["x","var(--water)","X pipe: hourly, 6 am to 11 pm"],["ocheck","var(--dim)","Shelf check: every hour"]].forEach(([k,c,l])=>{const b=H("button");const i=H("i");i.style.background=c;b.appendChild(i);b.appendChild(document.createTextNode(l));b.addEventListener("click",()=>openTask(k));$("hourly").appendChild(b)})}
+function tab(w){closeSheet();setFilter(null);["flow","clock"].forEach((n)=>{$(n).hidden=n!==w;$("tab-"+n).setAttribute("aria-selected",String(n===w))});document.querySelector(".key2").hidden=w!=="flow";if(w==="clock")buildClock();try{history.replaceState(null,"","#"+w)}catch(e){}}
+$("tab-flow").addEventListener("click",()=>tab("flow"));$("tab-clock").addEventListener("click",()=>tab("clock"));addEventListener("load",()=>{if(location.hash==="#clock")tab("clock")});
+if(location.hash==="#clock")tab("clock");
+</script>
+</body>
+</html>
