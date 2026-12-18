@@ -580,7 +580,7 @@ function trunk(n, max, label, prod) {
   const t = el("div", "trunk"); t.setAttribute("aria-hidden", "true");
   const p = el("div", "tp watch" + (prod ? " prod" : "")); const w = prod ? 0 : Math.max(W_MIN, W_MAX * n / max); p.style.width = w + "px"; t.appendChild(p);
   const l = el("div", "tl"); l.innerHTML = ""; const b = el("b", null, label[0]); l.appendChild(b); l.appendChild(document.createTextNode(" " + label[1])); l.style.left = "calc(50% + " + (w / 2 + 12) + "px)"; t.appendChild(l);
-  const sr = el("span", null, label[0] + " " + label[1]); sr.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"; t.appendChild(sr); t.removeAttribute("aria-hidden");
+  t.removeAttribute("aria-hidden");
   return t;
 }
 function lampBtn(j) { const w = el("div", "lb"), b = flLamp(j, false); if (onWord(j)) { b.classList.add("onword"); b.setAttribute("aria-label", b.getAttribute("aria-label") + ". Only evidence: the scheduler's word"); }
@@ -627,11 +627,11 @@ function renderRiver(jobs) {
   if (sorted) R.appendChild(trunk(sorted, total, [num(sorted), "sorted onto the web's shelf"]));
   R.appendChild(withPiles("think", "Web"));
   if (crawled) R.appendChild(trunk(crawled, total, [num(crawled), "cards read by the crawler"]));
-  R.appendChild(trunk(0, 1, ["+" + num(+td[3] || 0), "links today (a different unit, so no width)"], true));
+  R.appendChild(trunk(0, 1, ["+" + num(+td[3] || 0), "links today"], true));
   R.appendChild(room("Faucets", by("faces")));
   const side = el("div", "fl-side"); [["forest", "Idea Forest"], ["office", "Office"]].forEach(([k, t]) => { const js = by(k); if (js.length) side.appendChild(room(t, js)); }); R.appendChild(side);
   const k = el("div", "tkey"); [["var(--g)", "fine"], ["var(--a)", "the hub has it"], ["var(--r)", "needs you"]].forEach(([c, t]) => { const x = el("span"); const i = el("i"); i.style.background = c; i.style.borderRadius = "50%"; i.style.width = "9px"; i.style.height = "9px"; x.appendChild(i); x.appendChild(document.createTextNode(t)); k.appendChild(x); });
-  k.appendChild(el("span", null, "ring = last 7 days")); k.appendChild(el("span", null, "dashed box = only the scheduler's word")); k.appendChild(el("span", null, "bars: solid = first in line, notch = a day of work")); k.appendChild(el("span", null, "line thickness = cards a day (2 px at least)")); R.appendChild(k);
+  k.appendChild(el("span", null, "ring = last 7 days")); k.appendChild(el("span", null, "dashed box = only the scheduler's word")); k.appendChild(el("span", null, "bars: solid = first in line, notch = a day of work")); k.appendChild(el("span", null, "line thickness = cards a day (2 px at least)")); k.appendChild(el("span", null, "dashed line = links, not cards")); R.appendChild(k);
   watchPipes();
 }
 function h2(a, b) { const h = el("h2"); h.appendChild(el("span", null, a)); if (b) h.appendChild(el("em", null, b)); return h; }
