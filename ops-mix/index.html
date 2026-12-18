@@ -246,7 +246,7 @@ h2 em{font-style:normal;font-weight:500}
 .tp::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 8px,var(--water) 8px 14px);background-size:100% 28px}
 .tp.run::after{animation:flow 1.1s linear infinite}
 .tp.prod{background:none;border-left:2px dashed var(--pipe);width:0!important}.tp.prod::after{display:none}
-.trunk .tl{position:absolute;top:50%;transform:translateY(-50%);left:calc(50% + 24px);font-size:13px;color:var(--mute);white-space:nowrap}
+.trunk .tl{position:absolute;top:50%;transform:translateY(-50%);left:calc(50% + 24px);font-size:13px;line-height:1.2;color:var(--mute)}
 .trunk .tl b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
 .lb{position:relative}
 .lb .bdg{position:absolute;top:0;right:calc(50% - 32px);width:20px;height:20px;border-radius:50%;background:var(--r);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--zone)}
@@ -515,7 +515,8 @@ function render() {
   renderRiver(jobs); renderBriefs(); renderGrow(); renderCalls();
 }
 let BADGE = {};
-const chipText = (j) => j.readNow != null ? num(j.readNow) + " to read" : /runaway/.test(j.reason || "") ? "slow run" : j.id === "unsorted-review" ? "Sunday sort" : String(j.how || "").split(/[.:(]/)[0].toLowerCase().slice(0, 22);
+const chipText = (j) => { if (j.readNow != null) return num(j.readNow) + " to read"; if (/runaway/.test(j.reason || "")) return "slow run"; if (j.id === "unsorted-review") return "Sunday sort"; if (/^Behind/.test(j.how || "")) return "behind";
+  const t = String(j.how || "").split(/[.,:(]/)[0].toLowerCase(); return t.length > 20 ? t.split(" ").slice(0, 2).join(" ") : t; };
 /* U3 "since your last look": remembered on this phone only; day counts are whole days, actions are exact */
 const LL = "ops-lastlook"; let PREV = null; try { PREV = +localStorage.getItem(LL) || null; } catch (e) { PREV = null; }
 const SINCE = PREV && Date.now() - PREV < 14 * 864e5 && Date.now() - PREV > 60e3 ? PREV : Date.now() - 864e5;
@@ -579,7 +580,7 @@ const onWord = (j) => j.last_output_at == null && j.items_24h == null && j.backl
 function trunk(n, max, label, prod) {
   const t = el("div", "trunk"); t.setAttribute("aria-hidden", "true");
   const p = el("div", "tp watch" + (prod ? " prod" : "")); const w = prod ? 0 : Math.max(W_MIN, W_MAX * n / max); p.style.width = w + "px"; t.appendChild(p);
-  const l = el("div", "tl"); l.innerHTML = ""; const b = el("b", null, label[0]); l.appendChild(b); l.appendChild(document.createTextNode(" " + label[1])); l.style.left = "calc(50% + " + (w / 2 + 12) + "px)"; t.appendChild(l);
+  const l = el("div", "tl"); l.innerHTML = ""; const b = el("b", null, label[0]); l.appendChild(b); l.appendChild(document.createTextNode(" " + label[1])); l.style.left = "calc(50% + " + (w / 2 + 12) + "px)"; l.style.maxWidth = "calc(50% - " + (w / 2 + 14) + "px)"; t.appendChild(l);
   t.removeAttribute("aria-hidden");
   return t;
 }
@@ -617,16 +618,16 @@ function renderRiver(jobs) {
   const quiet = by("taps").filter((j) => !used.has(j.id));
   if (quiet.length) { const g = el("div", "fl-lamps"); quiet.forEach((j) => g.appendChild(lampBtn(j))); taps.appendChild(g); taps.appendChild(el("p", "subk", "No cards in 24 h: data taps (prices, filings) or quiet sources")); if (quiet.some((j) => BADGE[j.id])) taps.classList.add("hot"); }
   R.appendChild(taps);
-  R.appendChild(trunk(total, total, [num(total), "cards a day into the sifter"]));
+  R.appendChild(trunk(total, total, [num(total), "cards a day in"]));
   /* every pile on one scale, wherever it sits */
   const piles = jobs.filter((j) => j.backlog > 0), pmax = Math.max(1, ...piles.map((j) => j.backlog));
   const withPiles = (k, title, extra) => { const js = by(k), r = room(title, js, extra), mine = js.filter((j) => j.backlog > 0).sort((a, b) => b.backlog - a.backlog);
     if (mine.length) { mine.forEach((j) => r.appendChild(tankRow(j, pmax))); } return r; };
   R.appendChild(withPiles("sift", "Sifter"));
   const SF = JOBS["sifter"], sorted = SF && SF.items_24h, CR = JOBS["crawler"], crawled = CR && CR.items_24h, G = ALL.g, td = G && G.days ? G.days[G.days.length - 1] || [] : [];
-  if (sorted) R.appendChild(trunk(sorted, total, [num(sorted), "sorted onto the web's shelf"]));
+  if (sorted) R.appendChild(trunk(sorted, total, [num(sorted), "sorted a day"]));
   R.appendChild(withPiles("think", "Web"));
-  if (crawled) R.appendChild(trunk(crawled, total, [num(crawled), "cards read by the crawler"]));
+  if (crawled) R.appendChild(trunk(crawled, total, [num(crawled), "read by the crawler"]));
   R.appendChild(trunk(0, 1, ["+" + num(+td[3] || 0), "links today"], true));
   R.appendChild(room("Faucets", by("faces")));
   const side = el("div", "fl-side"); [["forest", "Idea Forest"], ["office", "Office"]].forEach(([k, t]) => { const js = by(k); if (js.length) side.appendChild(room(t, js)); }); R.appendChild(side);
