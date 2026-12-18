@@ -264,7 +264,7 @@ h2 em{font-style:normal;font-weight:500}
  --g:#5fd69a;--gt:#7fe3b0;--a:#ffc24a;--r:#ff6a5c;--rt:#ff9287;--x:#8ea3c4;--coral:#ffa24a;
  --btn:#eaf2ff;--btnink:#0e2a52}
 html{background:#0e2a52}
-body{background:var(--paper);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:26px 26px;background-attachment:scroll;font-variant-numeric:tabular-nums}
+body{background:var(--paper);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:26px 26px;background-attachment:scroll;min-height:100dvh;font-variant-numeric:tabular-nums}
 button:focus-visible,a:focus-visible{outline:2px solid #ffe27a;outline-offset:2px}
 .strip{background:none;color:var(--ink);max-width:560px;margin:0 auto;padding:18px max(4vw,16px) 0;display:block}
 .strip h1{font-size:26px;line-height:1.05;font-weight:700}
@@ -299,7 +299,7 @@ h2 em{letter-spacing:0;text-transform:none;font-size:12px;font-weight:500}
 .since .nums span,.since .did span,.hc small{color:var(--mute)}
 .since .did button{border-top-color:var(--line)}
 .hc{background:var(--paper2);border:1px solid var(--line);border-radius:999px;color:var(--ink)}
-.desk .chip{background:var(--ink);color:var(--paper);border-radius:999px}
+.desk .chip,.desk #calls-say{background:var(--ink);color:var(--paper);border-radius:999px;margin-top:0}
 .desk .say b{color:var(--ink)}.desk .say span{color:var(--mute)}
 /* the river: rooms are tanks, water is cyan with a white centre line */
 .room{background:color-mix(in srgb,var(--pipe) 16%,var(--paper2));border:1.4px solid var(--pipe);border-radius:5px;box-shadow:none;padding:0 10px 8px}
