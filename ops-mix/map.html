@@ -2,7 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ops">
 <meta name="theme-color" content="#0e2a52">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>header{padding-top:max(18px,env(safe-area-inset-top))!important}a.back{display:inline-flex;align-items:center;min-height:44px;color:#9db6dc;text-decoration:none;font-weight:600;font-size:14px}</style>
+<script>/* app mode: read the hub through the public read-only function; fixes open the floor in Claude */
+if(!window.claude){const API="https://hpnwaatrwnichnglgygd.supabase.co/functions/v1/ops-read",KEY='map-last';window.__OPSAPP="https://claude.ai/artifact/FJUiYZ8BB1woRTqmdBivyx";
+const post=async q=>{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:q})});if(!r.ok)throw new Error('read '+r.status);return r.json()};
+const mcp={async callTool(sv,tl,a){if(sv!=='Supabase'){const e=new Error('Works in Claude only');e.code='not_in_manifest';throw e}try{const p=await post(a.query);try{localStorage.setItem(KEY,JSON.stringify(p))}catch(_){}return {payload:p}}catch(e){const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p)return {payload:p};throw e}},
+  watchTool_unused(sv,tl,a,cb,o){const go=async()=>{try{const p=await post(a.query);try{localStorage.setItem(KEY,JSON.stringify(p))}catch(_){}cb({type:'data',result:{payload:p}})}
+      catch(e){let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch(_){}if(p)cb({type:'data',result:{payload:p}});else cb({type:'error',error:{message:'No signal and nothing saved yet'}})}};
+    go();setInterval(go,(o&&o.refetchInterval)||300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()})}};
+window.claude={use:async n=>n==='mcp'?mcp:null};
+/* Dec 15: answers to calls save through ops-answer; this phone must be approved once on the floor in Claude */
+const ANS="https://hpnwaatrwnichnglgygd.supabase.co/functions/v1/ops-answer";const devKey=()=>{let k=null;try{k=localStorage.getItem('ops-device')}catch(_){}if(!k||!/^[0-9a-f]{64}$/.test(k)){const b=new Uint8Array(32);crypto.getRandomValues(b);k=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('ops-device',k)}catch(_){}}return k};
+window.__OPSWRITE=async(ids,answer)=>{const r=await fetch(ANS,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:devKey(),ids,answer})});let j={};try{j=await r.json()}catch(_){}
+  if(j.needs_link){const e=new Error('approve this phone');e.code='needs_link';e.linkCode=j.code;throw e}if(!r.ok||!j.ok)throw new Error(j.error||('save '+r.status));return j}}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hub plumbing map</title>
 <meta name="claude:search" content="A blueprint-style flow map of every pipe and scheduled task in Daniel's hub, read live on Dec 16, 2026. Tap any valve to see when it fires, which model runs it, what it reads and what it writes. A second view lays every task on a day clock. Also called the Ops floor plumbing map or pipe map.">
@@ -41,9 +64,9 @@ h1{font-size:26px;line-height:1.05;margin:0 0 4px;letter-spacing:-.01em;text-wra
 .key2 svg{vertical-align:-4px;margin-right:4px}
 </style>
 <header>
-  <a href="./" style="display:inline-flex;align-items:center;min-height:44px;color:#9db6dc;text-decoration:none;font-weight:600;font-size:14px">&lsaquo; Ops floor</a>
+  <a class="back" href="./">‹ Ops floor</a>
   <h1>Hub plumbing map</h1>
-  <p class="asof">Read live Dec 16, 2026. Effort level is not stored anywhere, so it shows as not recorded.</p>
+  <p class="asof" id="asof">Read live Dec 16, 2026. Effort level is not stored anywhere, so it shows as not recorded.</p>
   <div class="stats" id="stats"></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tab-flow" aria-selected="true" aria-controls="flow">Flow</button>
@@ -57,6 +80,7 @@ h1{font-size:26px;line-height:1.05;margin:0 0 4px;letter-spacing:-.01em;text-wra
     <span><svg width="18" height="18"><circle cx="9" cy="9" r="4.5" fill="#ffe27a"/><circle cx="9" cy="9" r="8" fill="none" stroke="#eaf2ff" stroke-dasharray="2 2"/></svg>not on the Ops floor</span>
     <span><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#eaf2ff"/><text x="8" y="11.5" text-anchor="middle" font-size="10" font-weight="700" fill="#0e2a52">≠</text></svg>registry says otherwise</span>
     <span><svg width="26" height="14"><rect x="0" y="1" width="26" height="12.5" fill="#5fd0ff"/></svg>blue pipe width = 100 cards a day</span>
+    <span><svg width="18" height="18"><circle cx="9" cy="9" r="4.5" fill="#ffe27a"/><circle cx="9" cy="9" r="7.5" fill="none" stroke="#5fd69a" stroke-width="2"/></svg>ring = health now</span>
   </div>
 </header>
 
@@ -226,6 +250,7 @@ sm:{n:"Smart money ranking prices",c:"Smart money",m:"haiku",h:"Claude task",w:"
 voices:{n:"Voices price lines refresh",c:"Voices",m:"opus",h:"Claude task",w:"Sundays 6:33 pm",t:[[18,33]],d:"Sun",v:[141,940],p:"M141,956V924",k:"t",r:["sorted","YouTube transcripts","hb"],o:["o_prev","hb"],last:"Not run yet. First run Dec 20.",fl:"n",lb:[153,943,"",["Voices"]]},
 brief:{n:"Briefing writer",c:"Brief writer",m:"fable",h:"Claude task",w:"Weekdays 7:23 am and 7:23 pm",t:[[7,23],[19,23]],d:"M-F",v:[290,940],p:"M290,956V924",k:"t",r:["sorted","o_pc","o_scan","Past briefs","Up to 2 web searches"],o:["o_brief","Betty voice in the evening (ElevenLabs)","An iMessage to you"],last:"Today 7:23 am, ok",fl:"s",flow:"10 briefs this week",mis:"Not a registry row. The floor builds its lamp in code.",lb:[302,943,"",["Brief writer"]]},
 ocheck:{n:"Hourly shelf check",m:"none",h:"Database timer",w:"Every hour at :41",hr:[0,23,41],v:[84,1061],p:"M30,1061H140",k:"t",r:["Every job's output table"],o:["opslog"],last:"Today 1:41 pm",fl:"y",lb:[84,1046,"middle",["Hourly check"]]},
+watch:{n:"Ops watchdog",c:"Watch",m:"none",h:"Database timer",w:"8:15 am (also wakes at 7:15 and does nothing)",t:[[8,15]],v:[84,1118],p:"M140,1078H84V1108",k:"t",r:["opslog"],o:["A push to your phone if no ops report by 8:15"],last:"Added Dec 17",fl:"y",note:"Added Dec 17 (W3). Wakes at 7:15 and 8:15; acts only in the 8 am hour.",lb:[72,1121,"end",["Watch"]]},
 oman:{n:"Ops manager",m:"haiku",h:"Claude task",w:"Daily 7:46 am",t:[[7,46]],v:[195,1101],p:"M195,1082V1122",k:"t",r:["opslog","The task list","The Base44 job list","GitHub run history"],o:["o_report","opslog"],last:"Today 7:46 am, ok",fl:"y",note:"Can fire up to 3 re-runs a day.",lb:[182,1104,"end",["Ops manager"]]},
 slo:{n:"SLO checks",m:"none",h:"Database timer",w:"Nightly 11:50 pm",t:[[23,50]],v:[330,1101],p:"M330,1082V1122",k:"t",r:["Brief audio and other outputs"],o:["slo"],last:"Timer is active",fl:"n",mis:"Not in the registry.",q:"Its first check still grades the old audio brief that was switched off Dec 9.",lb:[318,1104,"end",["SLO checks"]]},
 hire:{n:"Hirebase morning job pull",c:"Hirebase",m:"opus",h:"Claude task",w:"Daily 5:53 am",t:[[5,53]],v:[195,1239],p:"M102,1239H282",k:"t",r:["s_hire"],o:["o_car"],last:"Not run yet. Made today.",fl:"n"},
@@ -277,9 +302,10 @@ for(const id in T){const t=T[id],[vx,vy]=t.v,g=bandG[bandOf(vy)];
   if(t.off)S("circle",{cx:vx,cy:vy,r:7.5,fill:"var(--paper)",stroke:col(t.m),"stroke-width":2,"stroke-dasharray":"3 2"},v);
   else S("circle",{class:"vc",cx:vx,cy:vy,r:8,fill:col(t.m)},v);
   if(t.mis){S("circle",{class:"mb",cx:vx+8,cy:vy-8,r:5.5},v);S("text",{class:"mt",x:vx+8,y:vy-4.8,"text-anchor":"middle"},v).textContent="≠"}
-  if(t.lb){const [lx,ly,an,lines]=t.lb;lines.forEach((s,i)=>{const w=s[0]==="!";S("text",{x:lx,y:ly+i*11.5,class:(i===0?"ln":w?"lw":"ls")+" d","data-t":id,...(an?{"text-anchor":an}:{})},gV).textContent=w?s.slice(1):s})}
+  drawLb(id);
   v.setAttribute("aria-label",t.n+", "+MODELS[t.m][0]+", "+t.w);key(v,()=>openTask(id));}
 
+function drawLb(id){const t=T[id];if(t.lb){const [lx,ly,an,lines]=t.lb;lines.forEach((s,i)=>{const w=s[0]==="!";S("text",{x:lx,y:ly+i*11.5,class:(i===0?"ln":w?"lw":"ls")+" d","data-t":id,...(an?{"text-anchor":an}:{})},gV).textContent=w?s.slice(1):s})}}
 /* motion waits until its band is fully on screen (Home-base rule 4) */
 const wrap=$("wrap");
 BANDS.forEach(([a,b],i)=>{const s=H("div","sent");s.style.top=(a/1640*100)+"%";s.style.height=((b-a)/1640*100)+"%";s.dataset.i=i;wrap.appendChild(s)});
@@ -299,16 +325,16 @@ function openTask(id){const t=T[id];clearSel();setFilter(null);CUR=id;sb.textCon
   sb.appendChild(H("h2",null,t.n));
   const c=H("div","chips");const m=H("span","chip");const i=H("i");i.style.background=col(t.m);m.appendChild(i);m.appendChild(document.createTextNode(MODELS[t.m][0]));c.appendChild(m);
   if(t.m!=="none")c.appendChild(H("span","chip nr","Effort: not recorded"));c.appendChild(H("span","chip",t.h));sb.appendChild(c);
-  const dl=H("dl");row(dl,"Fires",t.w);row(dl,"Reads",listEl(t.r));row(dl,"Writes",listEl(t.o));
+  const dl=H("dl");if(t.state)row(dl,"Health",SWORD[t.state]+(t.reason&&t.state!=="green"?": "+t.reason:""),t.state==="red"?"warn":"");row(dl,"Fires",t.w);if(t.next)row(dl,"Next run",t.next);row(dl,"Reads",listEl(t.r));row(dl,"Writes",listEl(t.o));
   if(t.flow){tag(row(dl,"Flow",t.flow),"FACT")}
   if(t.pile)row(dl,"Pile",t.pile);
-  row(dl,"Last ran",t.last);
+  row(dl,"Last ran",t.last);if(t.seen)row(dl,"Schedule read",t.seen==="live"?"Live, from the database timer":t.seen==="registry"?"From the job list (GitHub runs on it)":t.seen);
   const f={y:"Yes",n:"No. Nothing on the floor shows this task.",a:"Drawn by the floor's code, not by the registry.",s:"Yes, built in the floor's code."}[t.fl];const fd=row(dl,"Ops floor",f,t.fl==="n"?"warn":"");if(t.fl==="a")tag(fd,"ASSUMED","a");
   if(t.mis)row(dl,"Mismatch",t.mis,"warn");
   if(t.q)tag(row(dl,"Open",t.q,"warn"),"DON'T KNOW","q");
   if(t.note)row(dl,"Note",t.note);
   sb.appendChild(dl);sb.appendChild(H("p","lg","On the map: blue dashes = what it reads. Yellow = what it writes."));
-  if(!$("flow").hidden){map.classList.add("sel");map.querySelectorAll('[data-t="'+id+'"]').forEach((e)=>e.classList.add("hot"));
+  if(!$("flow").hidden&&t.v){map.classList.add("sel");map.querySelectorAll('[data-t="'+id+'"]').forEach((e)=>e.classList.add("hot"));
     const [vx,vy]=t.v;
     t.r.forEach((x)=>{if(N[x]){hot(x);S("line",{class:"ovi",x1:N[x][1],y1:N[x][2],x2:vx,y2:vy},gO)}});
     t.o.forEach((x)=>{if(N[x]){hot(x);S("line",{class:"ovo",x1:vx,y1:vy,x2:N[x][1],y2:N[x][2],"marker-end":"url(#ar)"},gO)}});
@@ -330,31 +356,139 @@ function openNode(id){const n=N[id];const fed=Object.keys(T).filter((k)=>T[k].o.
 
 /* ---------- header: counts, filters, key ---------- */
 const live=Object.keys(T).filter((k)=>!T[k].off&&!T[k].once);
-const FIL={all:{l:"tasks on a timer",ids:live},nof:{l:"not on the Ops floor",ids:live.filter((k)=>T[k].fl==="n")},mis:{l:"registry says otherwise",ids:Object.keys(T).filter((k)=>T[k].mis)}};
+const FIL={};function mkFIL(){FIL.all={l:"tasks on a timer",ids:live};FIL.nof={l:"not on the Ops floor",ids:live.filter((k)=>T[k].fl==="n")};FIL.mis={l:"registry says otherwise",ids:live.filter((k)=>T[k].mis)}}mkFIL();
 let FCUR=null;
 function setFilter(f){FCUR=f;map.classList.toggle("filt",!!f&&f!=="all");map.querySelectorAll(".fhot").forEach((e)=>e.classList.remove("hot","fhot"));
   document.querySelectorAll(".stat").forEach((b)=>b.setAttribute("aria-pressed",String(b.dataset.f===f&&f!=="all")));
   if(f&&f!=="all")FIL[f].ids.forEach((k)=>map.querySelectorAll('[data-t="'+k+'"]').forEach((e)=>e.classList.add("hot","fhot")))}
-Object.keys(FIL).forEach((f)=>{const b=H("button","stat");b.dataset.f=f;b.setAttribute("aria-pressed","false");b.appendChild(H("b",null,String(FIL[f].ids.length)));b.appendChild(H("span",null,FIL[f].l));
-  b.addEventListener("click",()=>{closeSheet();if($("flow").hidden)tab("flow");setFilter(FCUR===f||f==="all"?null:f)});$("stats").appendChild(b)});
+function rebuildStats(){mkFIL();$("stats").textContent="";Object.keys(FIL).forEach((f)=>{const b=H("button","stat");b.dataset.f=f;b.setAttribute("aria-pressed","false");b.appendChild(H("b",null,String(FIL[f].ids.length)));b.appendChild(H("span",null,FIL[f].l));
+  b.addEventListener("click",()=>{closeSheet();if($("flow").hidden)tab("flow");setFilter(FCUR===f||f==="all"?null:f)});$("stats").appendChild(b)})}rebuildStats();
 Object.keys(MODELS).forEach((m)=>{const s=H("span");const i=H("i");i.style.background=col(m);s.appendChild(i);s.appendChild(document.createTextNode(MODELS[m][0].replace(", model not shown","")));$("key").appendChild(s)});
 
 /* ---------- clock: one day, 5 am to 1 am, to scale ---------- */
 const PX=72,START=5,PILL=19,GAPH=34,dayEl=$("day");
-function buildClock(){if(dayEl.childNodes.length)return;const W=dayEl.clientWidth,L=52;
+function buildClock(force){if(dayEl.childNodes.length&&!force)return;dayEl.textContent="";$("hourly").textContent="";const W=dayEl.clientWidth,L=52;
   const yOf=(h,m)=>{let hh=h<START?h+24:h;return (hh-START)*PX+m/60*PX};
   const total=20*PX;dayEl.style.height=(total+GAPH+10)+"px";
   for(let h=START;h<=START+20;h++){const e=H("div","hr"+((h%24)%6===0?" big":""),((h%24)%12||12)+((h%24)<12?" am":" pm"));e.style.top=yOf(h%24,0)+(h===START+20?0:0)+"px";if(h===START+20)e.style.top=total+"px";dayEl.appendChild(e)}
   const g=H("div","gap","1 am to 5 am: only the hourly check runs");g.style.top=(total+6)+"px";g.style.height=GAPH+"px";dayEl.appendChild(g);
   const st=(a,b,x,c)=>{const s=H("div","stripe");s.style.cssText="left:"+x+"px;top:"+a+"px;height:"+(b-a)+"px;background:"+c;dayEl.appendChild(s)};
-  st(yOf(6,7),yOf(23,12),40,"var(--water)");st(0,total,46,"var(--dim)");
+  const HR=live.filter((k)=>T[k].hr&&!T[k].offNow);HR.forEach((k,i)=>{const r=T[k].hr,c=T[k].k==="c"?"var(--water)":"var(--dim)";if(r[0]<=START&&r[1]>=23)st(0,total,40+6*i,c);else st(yOf(r[0],r[2]),yOf(r[1],r[2]+12),40+6*i,c)});
   const ev=[];live.forEach((k)=>(T[k].t||[]).forEach(([h,m])=>ev.push({k,y:yOf(h,m),h,m})));ev.sort((a,b)=>a.y-b.y);
   const end=[];ev.forEach((e)=>{let l=0;while(end[l]>e.y)l++;end[l]=e.y+PILL+1;e.l=l});const lanes=end.length,lw=(W-L-4)/lanes;ev.forEach((e)=>{const l=e.l;const t=T[e.k],b=H("button","ev"+(t.d&&t.d!=="M-F"?" rare":""));b.style.cssText="top:"+e.y+"px;left:"+(L+l*lw)+"px;width:"+(lw-3)+"px;--c:"+col(t.m);
     b.appendChild(document.createTextNode(t.c||t.n));if(t.d)b.appendChild(H("small",null,t.d));b.setAttribute("aria-label",t.n+", "+t.w+", "+MODELS[t.m][0]);b.addEventListener("click",()=>openTask(e.k));dayEl.appendChild(b)});
   const night=ev.filter((e)=>e.h>=21||e.h<1).length;$("chead").textContent=night+" of "+ev.length+" runs fire between 9 pm and 1 am. Dot = model.";
-  [["x","var(--water)","X pipe: hourly, 6 am to 11 pm"],["ocheck","var(--dim)","Shelf check: every hour"]].forEach(([k,c,l])=>{const b=H("button");const i=H("i");i.style.background=c;b.appendChild(i);b.appendChild(document.createTextNode(l));b.addEventListener("click",()=>openTask(k));$("hourly").appendChild(b)})}
+  HR.map((k)=>{const t=T[k],r=t.hr,lbl=(k==="x"?"X pipe":k==="ocheck"?"Shelf check":t.c||t.n)+": "+(r[0]===0&&r[1]===23||r[1]-r[0]>=23?"every hour":(r[3]?"every "+r[3]+" hours, ":"hourly, ")+hh(r[0])+" to "+hh(r[1]));return [k,t.k==="c"?"var(--water)":col(t.m),lbl]}).forEach(([k,c,l])=>{const b=H("button");const i=H("i");i.style.background=c;b.appendChild(i);b.appendChild(document.createTextNode(l));b.addEventListener("click",()=>openTask(k));$("hourly").appendChild(b)})}
 function tab(w){closeSheet();setFilter(null);["flow","clock"].forEach((n)=>{$(n).hidden=n!==w;$("tab-"+n).setAttribute("aria-selected",String(n===w))});document.querySelector(".key2").hidden=w!=="flow";if(w==="clock")buildClock();try{history.replaceState(null,"","#"+w)}catch(e){}}
-$("tab-flow").addEventListener("click",()=>tab("flow"));$("tab-clock").addEventListener("click",()=>tab("clock"));addEventListener("load",()=>{if(location.hash==="#clock")tab("clock")});
+$("tab-flow").addEventListener("click",()=>tab("flow"));$("tab-clock").addEventListener("click",()=>tab("clock"));
+
+/* ---------- LIVE (Dec 17, Daniel: "make the drawings read live"). The layout stays as drawn Dec 16;
+   times, models, where it runs, flows, piles, health and the registry check come from the hub each time it opens.
+   Sources: ops_schedule (the task list, written daily by the ops manager), cron.job (database timers), ops_jobs (registry),
+   ops_board (health), ops_task_status (last run), card and web counts. One read: public.ops_map_json(). ---------- */
+const MAPQ="select public.ops_map_json() as m",PROJECT="hpnwaatrwnichnglgygd",DT="America/Detroit";
+const LK={x:{pg:["x-pipe-A","x-pipe-B","x-pipe-C","x-pipe-D","x-pipe-E","x-pipe-F"],jid:"x-pipe",src:["x"]},
+ wa:{sk:"trig_01DuFxUP1XxKxyW4GpFbbo4b",jid:"whatsapp-sweep",src:["whatsapp"]},yt:{sk:"trig_01YBe9ZMp4m7Xvncyj28EJK9",jid:"youtube-sweep",src:["youtube"],both:"Geo video"},
+ geo:{sk:"trig_01NnTrwXijCTt6wPK2iECBhk",jid:"geo-youtube"},sec:{sk:"base44:sec filings",jid:"filings",src:["robinhood"],per:"week"},
+ frontier:{sk:"base44:frontier sweep",src:["frontier"]},openrouter:{pg:["openrouter-pipe-daily"],jid:"openrouter-pipe",src:["openrouter"]},
+ sifter:{sk:"base44:sifter",jid:"sifter",cnt:"sift7"},stories:{sk:"base44:story digger",jid:"story-digger",src:["story"]},
+ deep:{sk:"trig_01R7GDdsuxoTEBHhHyyBVeac",jid:"deep-reader",cnt:"deep7"},unsorted:{sk:"base44:unsorted review",jid:"unsorted-review"},
+ crawler:{sk:"trig_014iQm8uTsey1gXdAoS4J19z",jid:"crawler",cnt:"crawl7"},echeck:{sk:"base44:emergency check",cnt:"alerts7",unit:"cards judged"},
+ ebuild:{sk:"trig_011QPRHnQeUR32xmyWXg2Lwc",jid:"emergency-check"},knots:{sk:"trig_01Xy3TfSViVUcTLywTXgCRnb",jid:"data-worker"},
+ casc:{sk:"trig_01GyrXBmFRTirkrMP46uzucx",jid:"cascade-sweep"},finder:{pg:["inference-finder-nightly"],jid:"inference-finder"},
+ isweep:{sk:"trig_012vZpDnL9aT43ABrpaDrG8j",jid:"inference-sweep"},ifacts:{sk:"trig_01AWXqSgmHs4vAPP3Pj13yyU",jid:"inference-judge"},
+ idepth:{sk:"trig_01UaKtSq7ZtFNPs8JRXUovei",jid:"inference-depth"},scanner:{sk:"trig_01GtNdZ5ce9UWDhVqUQcGQov",jid:"scanner"},
+ pcd:{sk:"trig_01JTyLEM5bvGdFJU4FiaowXK",jid:"player-cards"},pcp:{sk:"name:player cards shared prices"},b13:{sk:"name:13f board weekly refresh"},
+ sm:{sk:"trig_01HjR8UC8wpXCwKsafPUnBP4",jid:"smart-money-prices"},voices:{sk:"name:voices price lines refresh"},brief:{sk:"name:briefing writer"},
+ ocheck:{pg:["ops-check-hourly"],jid:"ops-check"},oman:{sk:"trig_01BzVB7PeukheAxaDtwex3yW",jid:"ops-manager"},slo:{pg:["slo-checks-nightly"]},
+ hire:{sk:"trig_01HL6HA482ViDNUUrjTXt66V"},zip:{sk:"name:ziprecruiter morning job search"},aitree:{sk:"trig_01QtyzgiQbavox7Lm9S7TRMV",jid:"weekly-ai-tree"},
+ rwa:{sk:"trig_01KJuEamwdi1Aocz6q72d9Uk",jid:"monthly-rwa"},g13:{gh:1,jid:"market-13f"},gcon:{gh:1,jid:"congress-trades"},
+ flist:{sk:"trig_019hjwKcX3zE64HRX9CmJRZy"},pins:{pg:["forest-pins-daily"],jid:"forest-pins"},watch:{pg:["ops-quiet-check"],jid:"ops-watchdog",mmok:1}};
+const HOST={"claude-task":"Claude task",base44:"Base44",pg_cron:"Database timer",github:"GitHub job"};
+const SCOL={green:"#5fd69a",amber:"#ffc24a",red:"#ff6a5c",grey:"#8ea3c4"},SWORD={green:"Running fine",amber:"The hub has it",red:"Needs you",grey:"Can't see yet"};
+const DOWS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const ord=(n)=>n+(n%10===1&&n!==11?"st":n%10===2&&n!==12?"nd":n%10===3&&n!==13?"rd":"th");
+function expand(f,lo,hi){if(f==="*")return null;const o=new Set();f.split(",").forEach((p)=>{let [r,st]=p.split("/");st=+st||1;let a,b;if(r==="*"){a=lo;b=hi}else if(r.includes("-")){[a,b]=r.split("-").map(Number)}else{a=+r;b=st>1?hi:a}for(let x=a;x<=b;x+=st)o.add(x%(hi===7?7:hi+1))});return [...o].sort((p,q)=>p-q)}
+function parts(d,tz){const o={};new Intl.DateTimeFormat("en-US",{timeZone:tz,year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(d).forEach((p)=>{o[p.type]=+p.value});return o}
+/* cron (with an optional CRON_TZ= prefix, else tzDefault) -> Detroit fire times and a day rule */
+function cronInfo(cron,tzDefault){if(!cron)return null;let tz=tzDefault||"UTC",c=String(cron).trim();const m=c.match(/^CRON_TZ=(\S+)\s+(.*)$/);if(m){tz=m[1];c=m[2]}
+  const f=c.split(/\s+/);if(f.length<5)return null;const mins=expand(f[0],0,59)||[0],hrs=expand(f[1],0,23)||[...Array(24).keys()];
+  const td=parts(new Date(),DT),times=[];let shift=0;
+  hrs.forEach((h)=>mins.forEach((mi)=>{let ms;if(tz===DT){times.push([h,mi]);return}
+    const guess=Date.UTC(td.year,td.month-1,td.day,h,mi),p=parts(new Date(guess),tz),off=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-guess,real=new Date(guess-off),q=parts(real,DT);
+    times.push([q.hour,q.minute]);shift=Math.round((Date.UTC(q.year,q.month-1,q.day)-Date.UTC(td.year,td.month-1,td.day))/864e5)}));
+  times.sort((a,b)=>((a[0]+19)%24*60+a[1])-((b[0]+19)%24*60+b[1]));
+  let dows=expand(f[4],0,7);if(dows&&shift)dows=[...new Set(dows.map((d)=>((d+shift)%7+7)%7))].sort();
+  const doms=expand(f[2],1,31),mons=expand(f[3],1,12);let d="";
+  if(doms){d=mons&&mons.length===4?"Qtr":doms.length===1&&doms[0]===1?"1st":"Monthly"}
+  else if(dows&&dows.length<7){const k=dows.join(",");d=k==="1,2,3,4,5"?"M-F":dows.length===1?DOWS[dows[0]]:dows.map((x)=>"SMTWTFS"[x]).join("")}
+  return {times,d,doms,mons,dows,many:times.length>=6,step:(f[1].match(/\/(\d+)/)||[])[1]}}
+const hm=(h,m)=>((h%12)||12)+":"+String(m).padStart(2,"0")+(h<12?" am":" pm"),hh=(h)=>((h%12)||12)+(h<12?" am":" pm");
+function words(ci){if(!ci)return "";const t=ci.times;if(ci.many){const hs=[...new Set(t.map((x)=>x[0]))],a=hs[0],b=hs[hs.length-1];return hs.length>=24?"Every hour at :"+String(t[0][1]).padStart(2,"0"):(ci.step?"Every "+ci.step+" hours, ":"Every hour, ")+hh(a)+" to "+hh(b)}
+  const list=t.length===1?hm(...t[0]):t.length===2?hm(...t[0])+" and "+hm(...t[1]):t.slice(0,-1).map((x)=>hm(...x)).join(", ")+" and "+hm(...t[t.length-1]);
+  if(ci.d==="Qtr")return list+" on the "+ci.doms.map(ord).join(" and ")+" of "+ci.mons.map((x)=>MON[x-1]).join(", ");
+  if(ci.d==="1st")return "1st of the month, "+list;
+  if(ci.d==="M-F")return "Weekdays "+list;
+  if(ci.d&&ci.dows&&ci.dows.length===1)return DOWS[ci.dows[0]]+"days "+list;
+  if(ci.d&&ci.dows)return ci.dows.map((x)=>DOWS[x]).join(", ")+" "+list;
+  if(t.length===1)return (t[0][0]>=21||t[0][0]<1?"Nightly ":"Daily ")+list;return list}
+const same=(a,b)=>a&&b&&a.d===b.d&&a.times.map(String).join()===b.times.map(String).join();
+const when=(iso)=>{if(!iso)return null;const d=new Date(iso),p=parts(d,DT),n=parts(new Date(),DT),y=parts(new Date(Date.now()-864e5),DT);
+  const day=p.year===n.year&&p.month===n.month&&p.day===n.day?"Today":p.year===y.year&&p.month===y.month&&p.day===y.day?"Yesterday":MON[p.month-1]+" "+p.day;return day+", "+hm(p.hour,p.minute)};
+const fmt=(n)=>Math.round(n).toLocaleString("en-US");
+let LIVE=null;
+function applyLive(M){
+  LIVE=M;const reg={},board={},ts=M.ts||{},n=M.n||{},timers={},sch=M.sched||[];
+  (M.reg||[]).forEach((r)=>reg[r.id]=r);(M.board||[]).forEach((b)=>board[b.id]=b);(M.timers||[]).forEach((x)=>timers[x.name]=x);
+  const norm=(s)=>String(s||"").toLowerCase().replace(/\(.*?\)/g,"").replace(/[^a-z0-9]+/g," ").trim(),used=new Set();
+  const pick=(t,L)=>{const c=sch.filter((r)=>r.key===L.sk||(L.jid&&r.job===L.jid&&r.host!=="pg_cron")||(r.name&&norm(r.name)===norm(t.n)));c.sort((a,b)=>new Date(b.seen)-new Date(a.seen));c.forEach((r)=>used.add(r.key));return c[0]};
+  const src7=n.src7||{},per=(L)=>L.src?L.src.reduce((a,s)=>a+(+src7[s]||0),0)/7:L.cnt?(+n[L.cnt]||0)/7:null;
+  for(const id in T){const t=T[id],L=LK[id];if(!L||t.off||t.once)continue;
+    let ci=null,model=null,host=null,seen=null;
+    if(L.pg){const ts2=L.pg.map((k)=>timers[k]).filter(Boolean);if(ts2.length){const all=ts2.map((x)=>cronInfo(x.cron,"UTC"));ci=all[0];if(all.length>1){ci={...ci,times:all.flatMap((x)=>x.times)}}model="none";host="pg_cron";seen="live";if(ts2.every((x)=>!x.on))t.offNow=1}}
+    else if(L.gh&&reg[L.jid]){const r=reg[L.jid];ci=cronInfo(r.cron,r.tz);model="none";host="github";seen="registry"}
+    else{const r=pick(t,L);if(r){ci=cronInfo(r.cron,"UTC");model=r.model||null;host=r.host;seen=r.by==="seed"?"Dec 17 setup":when(r.seen)}}
+    if(ci){t.ci=ci;t.w=words(ci);t.d=ci.many?"":ci.d;if(ci.many){const hs=[...new Set(ci.times.map((x)=>x[0]))];t.hr=[hs[0],hs[hs.length-1],ci.times[0][1],ci.step];delete t.t}else{t.t=ci.times;delete t.hr}}
+    if(model&&MODELS[model])t.m=model;if(host)t.h=(HOST[host]||host)+(host==="base44"&&model==="none"?", no AI":"");t.seen=seen;
+    const rg=L.jid&&reg[L.jid];if(rg&&!L.mmok&&rg.status==="active"&&ci){const rc=cronInfo(rg.cron,rg.tz),bad=[];
+      if(!same(rc,ci))bad.push(["time",words(rc),t.w]);if(rg.model&&model&&rg.model!==model&&!(rg.model==="none"&&model==="b44"))bad.push(["model",MODELS[rg.model]?MODELS[rg.model][0]:rg.model,MODELS[model]?MODELS[model][0]:model]);
+      if(host&&rg.runner&&rg.runner!==host)bad.push(["where",HOST[rg.runner]||rg.runner,HOST[host]||host]);
+      t.mis=bad.length?"Registry: "+bad.map((b)=>b[1]).join(", ")+". Real: "+bad.map((b)=>b[2]).join(", ")+".":null}
+    else if(L.jid&&!rg)t.mis=t.mis||"Not in the registry.";
+    const b=L.jid&&board[L.jid];t.state=b?b.state:null;t.reason=b?b.reason:null;if(b)t.fl=t.fl==="s"||t.fl==="a"?t.fl:"y";
+    const s=L.jid&&ts[L.jid],last=s&&s.fired?s.fired:b&&(b.ran||b.out);
+    if(last)t.last=when(last)+(s&&s.status&&s.fired===last?(s.status==="succeeded"?", ok":", "+s.status):"");else if(t.last&&!/Dec 16/.test(t.last))t.last=t.last+" (as of Dec 16)";
+    t.next=b&&b.next?when(b.next):s&&s.next?when(s.next):null;
+    const pd=per(L);if(pd!=null){t.perday=pd;t.flow=(L.per==="week"?fmt(pd*7)+" cards a week":fmt(pd)+" "+(L.unit||"cards")+" a day")+(L.both?", together with "+L.both:"")+" (last 7 days)";if(t.k==="c")t.pw=Math.max(2,pd/8)}
+    if(b&&b.backlog!=null)t.pile=fmt(b.backlog)+" waiting";
+    if(t.lb){const [lx,ly,an,lines]=t.lb,keep=lines.slice(1).filter((x)=>!/a day|waiting/.test(x));const nl=[lines[0]].concat(keep);
+      if(pd!=null&&/a day/.test(lines.join()))nl.push(fmt(pd)+" a day");if(b&&b.backlog!=null&&/waiting/.test(lines.join()))nl.push((b.backlog>100||b.state==="red"?"!":"")+fmt(b.backlog)+" waiting");t.lb=[lx,ly,an,nl]}}
+  /* tasks on the clock that the drawing doesn't have yet */
+  let u=0;sch.filter((r)=>r.on!==false&&!used.has(r.key)&&(r.host==="claude-task"||r.host==="base44")).forEach((r)=>{const ci=cronInfo(r.cron,"UTC");if(!ci)return;const id="u"+(u++);
+    T[id]={n:r.name||r.key,c:(r.name||"").split(/[:(]/)[0].trim().slice(0,16),m:MODELS[r.model]?r.model:"none",h:HOST[r.host]||r.host,w:words(ci),ci,d:ci.many?"":ci.d,...(ci.many?{hr:[ci.times[0][0],ci.times[ci.times.length-1][0],ci.times[0][1],ci.step]}:{t:ci.times}),r:[],o:[],fl:"n",k:"t",
+      last:"Not drawn on the map yet",note:"Found in the task list, not in the drawing. Its pipes are not drawn yet.",extra:1};live.push(id)});
+  redraw(M)}
+function redraw(M){const n=M.n||{};
+  for(const id in T){const t=T[id];if(t.extra)continue;
+    map.querySelectorAll('path.pc[data-t="'+id+'"]').forEach((p)=>p.setAttribute("stroke-width",t.pw));map.querySelectorAll('path.pf[data-t="'+id+'"]').forEach((p)=>p.setAttribute("stroke-width",Math.min(2.2,Math.max(1.2,t.pw/6))));
+    const v=map.querySelector('g.valve[data-t="'+id+'"]');if(!v)continue;const [vx,vy]=t.v;
+    v.querySelectorAll(".vc").forEach((c)=>c.setAttribute("fill",col(t.m)));v.querySelectorAll(".lv").forEach((e)=>e.remove());
+    if(t.state&&SCOL[t.state]){const r=S("circle",{class:"lv",cx:vx,cy:vy,r:11.5,fill:"none",stroke:SCOL[t.state],"stroke-width":2.4},null);v.insertBefore(r,v.querySelector(".vc"))}
+    v.querySelectorAll(".mb,.mt").forEach((e)=>e.remove());if(t.mis){S("circle",{class:"mb",cx:vx+8,cy:vy-8,r:5.5},v);S("text",{class:"mt",x:vx+8,y:vy-4.8,"text-anchor":"middle"},v).textContent="≠"}
+    v.setAttribute("aria-label",t.n+", "+MODELS[t.m][0]+", "+t.w+(t.state?", "+SWORD[t.state]:""));
+    gV.querySelectorAll('text[data-t="'+id+'"]').forEach((e)=>e.remove());drawLb(id)}
+  const sub=(id,s)=>{N[id][6]=s;const g=map.querySelector('[data-n="'+id+'"]');const e=g&&g.querySelector("text.ls");if(e)e.textContent=s;if(g)g.setAttribute("aria-label",N[id][5].replace(/\s+·\s+/," ")+": "+s)};
+  sub("new",fmt((+n.in7||0)/7)+" arrive a day · "+fmt(n.new||0)+" waiting");sub("sorted",fmt(n.sorted||0)+" cards in all");sub("web",fmt(n.knots||0)+" knots · "+fmt(n.links||0)+" links");
+  sub("casc",fmt(n.casc||0)+" so far");if(n.verd_from){const p=parts(new Date(n.verd_from),DT);sub("verd",fmt(n.verd||0)+" since "+MON[p.month-1]+" "+p.day)}
+  const p=parts(new Date(M.now||Date.now()),DT);$("asof").textContent="Live, read "+hm(p.hour,p.minute)+". Laid out Dec 16; times, models, flows, piles and health are live. Effort level is not stored anywhere.";
+  rebuildStats();if(!$("clock").hidden)buildClock(true);else dayEl.textContent=""}
+async function loadLive(){try{if(!window.claude||!window.claude.use)return;const mcp=await window.claude.use("mcp");if(!mcp)return;
+  const r=await mcp.callTool("Supabase","execute_sql",{project_id:PROJECT,query:MAPQ}),pl=r&&r.payload!==undefined?r.payload:r;
+  let rows=Array.isArray(pl)?pl:pl&&Array.isArray(pl.result)?pl.result:null;
+  if(!rows){let raw=typeof pl==="string"?pl:pl&&typeof pl.result==="string"?pl.result:JSON.stringify(pl);if(raw.charAt(0)==='"'){try{raw=JSON.parse(raw)}catch(e){}}const o=raw.indexOf("<untrusted-data-"),c=raw.lastIndexOf("</untrusted-data-"),a=raw.indexOf("[",o<0?0:o),b=raw.lastIndexOf("]",c<0?raw.length:c);rows=JSON.parse(raw.slice(a,b+1))}
+  let m=rows[0].m;if(typeof m==="string")m=JSON.parse(m);applyLive(m)}
+  catch(e){$("asof").textContent="No live read right now, so this is the Dec 16 reading. Effort level is not stored anywhere."}}
+loadLive();
 if(location.hash==="#clock")tab("clock");
 </script>
 </body>
