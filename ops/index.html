@@ -264,7 +264,7 @@ function b44Extra() { /* Base44 jobs that run on a timer but are not on the boar
     return j; });
 }
 const WRITER = "trig_01CYcadJTrdrtaKk6VEYnZkc", RETIRED = new Set(["brief-am", "brief-pm"]), VOICE_SPEC = "2026-12-11";
-const SHORT = {"brief-am":"AM brief","brief-pm":"PM brief","whatsapp-sweep":"WhatsApp","x-pipe":"X","youtube-sweep":"YouTube","geo-youtube":"Geo video","fronts-sweep":"Fronts","filings":"SEC","openrouter-pipe":"OpenRouter","data-worker":"Knot prices","sifter":"Sifter","deep-reader":"Deep read","story-digger":"Stories","unsorted-review":"Unsorted","crawler":"Crawler","cascade-sweep":"Cascades","emergency-check":"Emergency","emergency-cascade":"Emergency","forest-pins":"Pins","player-cards":"Player cards","scanner":"Scanner","congress-trades":"Congress","market-13f":"13F","weekly-ai-tree":"AI tree","monthly-rwa":"RWA","ops-check":"Check","ops-manager":"Manager","smart-money-prices":"Smart money","sec-filings":"SEC","brief-writer":"Writer","brief-voice":"Voice","b44-fronts-rss-sweep":"Fronts","b44-frontier-sweep":"Frontier","inference-finder":"Inference","inference-judge":"Judge"};
+const SHORT = {"brief-am":"AM brief","brief-pm":"PM brief","whatsapp-sweep":"WhatsApp","x-pipe":"X","youtube-sweep":"YouTube","geo-youtube":"Geo video","fronts-sweep":"Fronts","filings":"SEC","openrouter-pipe":"OpenRouter","data-worker":"Knot prices","sifter":"Sifter","deep-reader":"Deep read","story-digger":"Stories","unsorted-review":"Unsorted","crawler":"Crawler","cascade-sweep":"Cascades","emergency-check":"Emergency","emergency-cascade":"Emergency","forest-pins":"Pins","player-cards":"Player cards","scanner":"Scanner","congress-trades":"Congress","market-13f":"13F","weekly-ai-tree":"AI tree","monthly-rwa":"RWA","ops-check":"Check","ops-manager":"Manager","ops-watchdog":"Watch","smart-money-prices":"Smart money","sec-filings":"SEC","brief-writer":"Writer","brief-voice":"Voice","b44-fronts-rss-sweep":"Fronts","b44-frontier-sweep":"Frontier","inference-finder":"Inference","inference-judge":"Judge"};
 const COL = {green:"var(--g)",amber:"var(--a)",red:"var(--r)",grey:"var(--x)",off:"var(--x)",run:"var(--pipe)"};
 const WORD = {green:"Running fine",amber:"Watch",red:"Needs attention",grey:"Not seen yet",off:"Switched off",run:"Running now"};
 const $ = (id) => document.getElementById(id);
@@ -362,10 +362,15 @@ function tidy(jobs) {
     /* who has it? "you" only when no rule and no routine of the hub's covers it */
     if (j.dud) { j.who = "you"; }
     else if (j.b44fail || j.stale) j.who = "you";
-    else if (j.rule && blocked(j.id) && j.state !== "green") { j.who = "you"; j.blocked = true; }
+    /* Dec 17 (audit U1, Daniel: "Redraw line"): a pile needs you only when its first-in-line grew 3 days running (the hub decides; see ops_check_all) */
+    else if (SELF.includes(j.id) && j.state === "red" && /grew 3 days running/.test(r)) { j.who = "you"; j.losing = true; j.blocked = !!(j.rule && blocked(j.id)); }
+    else if (SELF.includes(j.id) && !/platform says|did not start|failed|switched off|broke|limit/.test(r)) { j.who = "hub"; if (j.state === "red") j.state = "amber";
+      const days = j.readNow && j.d24 < 0 ? Math.max(1, Math.ceil(j.readNow / -j.d24)) : 0;
+      j.how = !j.readNow ? "Read lane is clear. The rest waits on the later shelf"
+        : j.d24 < 0 ? "Catching up: " + num(j.readNow) + " left in the read lane, " + signed(j.d24) + " in a day. Clear in about " + days + (days === 1 ? " day" : " days")
+        : num(j.readNow) + " in the read lane" + (j.d24 != null ? ", " + signed(j.d24) + " in a day" : "") + ". Needs you only if it grows 3 days running" + (j.id === "crawler" ? ". Its 5:10 am catch-up run starts when it is 3+ days behind" : ""); }
     else if (j.state === "green") j.who = "ok";
     else if (j.state === "run") { j.who = "run"; j.how = "Started " + (kick ? clock(kick.at) : "a moment ago") + ". Not landed yet"; }
-    else if (j.rule && j.d24 > 0 && j.state !== "green") { j.who = "you"; j.losing = true; }
     else if (j.rule) { j.who = "hub";
       if (j.d24 < 0 || j.readNow === 0) { const days = j.readNow ? Math.max(1, Math.ceil(j.readNow / -j.d24)) : 0;
         j.how = j.readNow ? "Catching up: " + num(j.readNow) + " left in the read lane, " + signed(j.d24) + " in a day. Clear in about " + days + (days === 1 ? " day" : " days") + " at this pace" : "Read lane is clear. The rest waits on the later shelf";
@@ -398,7 +403,7 @@ function fixPlan(j) {
   if (j.dud) return {why: "Started " + clock(j.dud) + ", saved nothing", btn: tr ? "Run now" : "Open", fn: tr ? fireJob : null, note: "Its next scheduled run is " + when(j.next_due) + "."};
   if (j.id === "brief-writer" && j.missed) return {why: "Missed the " + clock(j.due) + " brief", btn: "Run now", fn: (j, say) => fireJob(j, say, "Started from the Ops floor by Daniel: the scheduled " + (j.pm ? "evening" : "morning") + " run did not save a briefing. Do your normal job for the slot that is due now."), note: "Writes it now on Fable" + (j.pm ? ", with Betty's voice (about 900 credits)." : ".")};
   if (j.id === "brief-voice" && j.novoice) return {why: "No voice tonight", btn: "Credits", href: "https://elevenlabs.io/app/subscription", note: "The writer skips the voice when ElevenLabs is under 1,500 credits. The brief itself is saved."};
-  if (j.losing && tr) return {why: "Losing ground · " + signed(j.d24) + " in a day", btn: "Extra run", fn: extra, note: "The daily extra run isn't keeping up. Your tap adds one now."};
+  if (j.losing && tr) return {why: "Grew 3 days running · " + num(j.readNow || 0) + " to read", btn: "Extra run", fn: extra, note: j.id === "crawler" ? "Its 5:10 am catch-up isn't keeping up. Your tap adds a run now." : "Your tap adds one run now. A standing fix (a self-run) is your call."};
   if (j.blocked && tr) return {why: "Catch-up blocked" + trend, btn: "Extra run", fn: extra, note: "The hub's own start was refused. Your tap starts one."};
   if (m && tr && L && SELF.includes(j.id) && j.capacity_per_day > 0 && (ALL.blk || []).length) return {why: num(L.n) + " to read" + trend, btn: "Extra run", fn: extra, note: "Starts one run now."};
   if (j.id === "x-pipe" && /402|credits/i.test(r)) return {why: "Out of X credits", btn: "Top up", href: "https://twitterapi.io/payment"};
