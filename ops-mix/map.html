@@ -429,7 +429,7 @@ function words(ci){if(!ci)return "";const t=ci.times;if(ci.many){const hs=[...ne
   if(ci.d==="Qtr")return list+" on the "+ci.doms.map(ord).join(" and ")+" of "+ci.mons.map((x)=>MON[x-1]).join(", ");
   if(ci.d==="1st")return "1st of the month, "+list;
   if(ci.d==="M-F")return "Weekdays "+list;
-  if(ci.d&&ci.dows&&ci.dows.length===1)return DOWS[ci.dows[0]]+"days "+list;
+  if(ci.d&&ci.dows&&ci.dows.length===1)return ["Sundays","Mondays","Tuesdays","Wednesdays","Thursdays","Fridays","Saturdays"][ci.dows[0]]+" "+list;
   if(ci.d&&ci.dows)return ci.dows.map((x)=>DOWS[x]).join(", ")+" "+list;
   if(t.length===1)return (t[0][0]>=21||t[0][0]<1?"Nightly ":"Daily ")+list;return list}
 const same=(a,b)=>a&&b&&a.d===b.d&&a.times.map(String).join()===b.times.map(String).join();
@@ -445,7 +445,7 @@ function applyLive(M){
   const src7=n.src7||{},per=(L)=>L.src?L.src.reduce((a,s)=>a+(+src7[s]||0),0)/7:L.cnt?(+n[L.cnt]||0)/7:null;
   for(const id in T){const t=T[id],L=LK[id];if(!L||t.off||t.once)continue;
     let ci=null,model=null,host=null,seen=null;
-    if(L.pg){const ts2=L.pg.map((k)=>timers[k]).filter(Boolean);if(ts2.length){const all=ts2.map((x)=>cronInfo(x.cron,"UTC"));ci=all[0];if(all.length>1){ci={...ci,times:all.flatMap((x)=>x.times)}}model="none";host="pg_cron";seen="live";if(ts2.every((x)=>!x.on))t.offNow=1}}
+    if(L.pg){const ts2=L.pg.map((k)=>timers[k]).filter(Boolean);if(ts2.length){ci=cronInfo(ts2[0].cron,"UTC");if(ts2.length>1)t.groups=ts2.length;model="none";host="pg_cron";seen="live";if(ts2.every((x)=>!x.on))t.offNow=1}}
     else if(L.gh&&reg[L.jid]){const r=reg[L.jid];ci=cronInfo(r.cron,r.tz);model="none";host="github";seen="registry"}
     else{const r=pick(t,L);if(r){ci=cronInfo(r.cron,"UTC");model=r.model||null;host=r.host;seen=r.by==="seed"?"Dec 17 setup":when(r.seen)}}
     if(ci){t.ci=ci;t.w=words(ci);t.d=ci.many?"":ci.d;if(ci.many){const hs=[...new Set(ci.times.map((x)=>x[0]))];t.hr=[hs[0],hs[hs.length-1],ci.times[0][1],ci.step];delete t.t}else{t.t=ci.times;delete t.hr}}
