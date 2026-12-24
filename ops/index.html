@@ -537,7 +537,7 @@ function fixPlan(j) {
   if (j.losing && tr) return {why: "Grew 3 days running · " + num(j.readNow || 0) + " to read", btn: "Extra run", fn: extra, note: j.id === "crawler" ? "Its 5:10 am catch-up isn't keeping up. Your tap adds a run now." : "Your tap adds one run now. A standing fix (a self-run) is your call."};
   if (j.blocked && tr) return {why: "Catch-up blocked" + trend, btn: "Extra run", fn: extra, note: "The hub's own start was refused. Your tap starts one."};
   if (m && tr && L && SELF.includes(j.id) && j.capacity_per_day > 0 && (ALL.blk || []).length) return {why: num(L.n) + " to read" + trend, btn: "Extra run", fn: extra, note: "Starts one run now."};
-  if (j.id === "x-pipe" && /402|credits/i.test(r)) return {why: "Out of X credits", btn: "Top up", href: "https://twitterapi.io/payment"};
+  if (j.id === "x-pipe" && /402|credits/i.test(r)) return {why: "Out of X credits", btn: "Top up", href: "https://www.getxapi.com/login?next=/dashboard/buy-credits"};
   if (j.state === "off" && tr) return {why: "Switched off", btn: "Turn on", fn: turnOn};
   if (m && tr && L && SELF.includes(j.id) && j.capacity_per_day > 0) { const pts = (ALL.cost || {})[j.id], cap = ALL.cap || {};
     return {why: num(L.n) + " to read, behind", btn: "Self-run", fn: selfRun, note: "Catches up by itself from now on." + (pts ? " About " + pts + " of your " + (cap.cap || 500) + " weekly points." : "")}; }
