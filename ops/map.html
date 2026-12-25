@@ -195,8 +195,9 @@ web:["tank",195,420,180,56,"WEB","617 knots · 764 links","Tables: nodes and edg
 casc:["tank",105,583,130,46,"CASCADES","47 so far","Tables: cascades and their effects."],
 verd:["tank",250,629,120,46,"VERDICTS","131 since Dec 15","Table: inference_verdicts. Judged worked-out links."],
 o_web:["out",105,650,84,28,"Web page",,"The web side page. Reads the hub live when you open it."],
+digs:["tank",250,707,120,46,"DIGS  ·  WATCHES","answered, or dated","Tables: digs, watches and watch_checks. A dig takes one worked-out link and walks down what it needs. Every open question ends as answered or as a watch with a date to look again."],
 srh:["src",52,712,76,28,"Robinhood",,"Robinhood market data: quotes, history, filings index, scans. Read only."],
-o_scan:["out",52,824,76,28,"Scanner",,"Scanner tables and the Top 25 page."],
+o_scan:["out",52,824,76,28,"Scanner",,"Scanner tables, the rule book (scanner_rules) and the Top 25 page."],
 o_pc:["out",141,824,80,28,"Player cards",,"The live Market player cards page and its daily row."],
 o_13f:["out",238,824,76,28,"13F board",,"The 13F Trending page."],
 o_sm:["out",326,824,80,28,"Smart money",,"The Smart money ranking page."],
@@ -242,13 +243,16 @@ finder:{n:"Inference finder",c:"Inf. finder",m:"none",h:"Database timer",w:"Nigh
 isweep:{n:"Inference sweep",c:"Inf. sweep",m:"haiku",h:"Claude task",w:"Nightly 11:07 pm",t:[[23,7]],v:[250,508],p:"M250,491V525",k:"t",r:["Proposed links"],o:["verd"],last:"Dec 15, 11:07 pm, ok",fl:"y",pile:"862 waiting",note:"Layer 1 of 3. No web. Throws out plain misses, 60 a night.",lb:[263,506,"",["Sweep","!862 waiting"]]},
 ifacts:{n:"Inference facts pass",c:"Inf. facts",m:"sonnet",h:"Claude task",w:"Nightly 11:24 pm",t:[[23,24]],v:[250,542],p:"M250,525V559",k:"t",r:["Proposed links","The internet"],o:["verd"],last:"Dec 15, 11:24 pm, ok",fl:"y",pile:"899 waiting",note:"Layer 2 of 3. Looks things up online, 12 a night.",lb:[263,540,"",["Facts","!899 waiting"]]},
 idepth:{n:"Inference depth pass",c:"Inf. depth",m:"fable",h:"Claude task",w:"Nightly 12:20 am",t:[[0,20]],v:[250,576],p:"M250,559V606",k:"t",r:["Proposed links","The internet"],o:["verd"],last:"Today 12:20 am, ok",fl:"y",pile:"2 waiting",note:"Layer 3 of 3. Final call on up to 10 a night.",lb:[263,574,"",["Depth","2 waiting"]]},
-scanner:{n:"Top 25 scanner",c:"Scanner",m:"haiku",h:"Claude task",w:"Weekdays 6:37 pm",t:[[18,37]],d:"M-F",v:[52,780],p:"M52,748V810",k:"t",r:["srh"],o:["o_scan"],last:"Dec 15, 6:37 pm, ok",fl:"y",mis:"Registry: 5:37 pm. Real: 6:37 pm."},
+dig:{n:"Dig and watch keeper",c:"Dig keeper",m:"fable",h:"Claude task",w:"Sundays 7:47 pm",t:[[19,47]],d:"Sun",v:[250,667],p:"M250,652V684",k:"t",r:["verd","web","The internet"],o:["digs","verd"],last:"Dec 23, 6:10 pm, ok (one test run)",fl:"y",pile:"52 waiting",note:"Added Dec 23. Runs after the three inference passes. Up to 2 digs and 5 watch checks a run. Search only, adds rows only, never asks. When it disagrees with a worked-out link it writes a new verdict.",lb:[263,665,"",["Dig keeper","52 waiting"]]},
+scanner:{n:"Top 25 scanner",c:"Scanner",m:"haiku",h:"Claude task",w:"Weekdays 6:37 pm",t:[[18,37]],d:"M-F",v:[52,780],p:"M52,748V810",k:"t",r:["srh"],o:["o_scan"],last:"Dec 15, 6:37 pm, ok",fl:"y",note:"The hub stamps each number with its market day as it is saved."},
+scopen:{n:"Scanner page, morning read",m:"none",h:"The page itself",w:"When you open the page, if a day is missing",ev:1,v:[30,866],p:"M14,712H8V866H30V842",k:"t",r:["srh"],o:["o_scan"],last:"See the dates at the top of the page",fl:"n",lb:[30,888,"middle",["on open"]],note:"Saves RSI, MFI, MACD, ADX and the averages. Never touches price or volume. The hub refuses it if Robinhood has not updated yet."},
+scheck:{n:"Scanner self-check",m:"none",h:"Inside the database",w:"After every scan",ev:1,v:[74,866],p:"M58,838V866H90V842",k:"t",r:["o_scan"],o:["o_scan"],last:"Runs with each scan",fl:"y",lb:[76,888,"middle",["check"]],note:"Looks for typing errors and splits. A flagged number is marked, never changed."},
 pcd:{n:"Player cards daily refresh",c:"Cards daily",m:"sonnet",h:"Claude task",w:"Nightly 10:36 pm",t:[[22,36]],v:[130,780],p:"M130,748V810",k:"t",r:["srh","sorted","nebius.com prices"],o:["o_pc"],last:"Dec 15, 10:36 pm, ok",fl:"y",lb:[118,783,"end",["daily"]]},
 pcp:{n:"Player cards shared prices",c:"Card prices",m:"haiku",h:"Claude task",w:"Weekdays 10:17, 12:17, 2:17, 4:17",t:[[10,17],[12,17],[14,17],[16,17]],d:"M-F",v:[152,780],p:"M152,748V810",k:"t",r:["srh"],o:["o_pc"],last:"Today 2:19 pm, ok",fl:"n",lb:[164,783,"",["prices"]]},
 b13:{n:"13F board weekly refresh",c:"13F refresh",m:"haiku",h:"Claude task",w:"Tuesdays 10:47 am",t:[[10,47]],d:"Tue",v:[238,780],p:"M238,748V810",k:"t",r:["srh","hb"],o:["o_13f","hb"],last:"Dec 15, 10:51 am, ok",fl:"n"},
 sm:{n:"Smart money ranking prices",c:"Smart money",m:"haiku",h:"Claude task",w:"Nightly 11:50 pm",t:[[23,50]],v:[326,780],p:"M326,748V810",k:"t",r:["srh"],o:["o_sm"],last:"Dec 15, 11:50 pm",fl:"y"},
 voices:{n:"Voices price lines refresh",c:"Voices",m:"opus",h:"Claude task",w:"Sundays 6:33 pm",t:[[18,33]],d:"Sun",v:[141,940],p:"M141,956V924",k:"t",r:["sorted","YouTube transcripts","hb"],o:["o_prev","hb"],last:"Not run yet. First run Dec 20.",fl:"n",lb:[153,943,"",["Voices"]]},
-brief:{n:"Briefing writer",c:"Brief writer",m:"fable",h:"Claude task",w:"Weekdays 7:23 am and 7:23 pm",t:[[7,23],[19,23]],d:"M-F",v:[290,940],p:"M290,956V924",k:"t",r:["sorted","o_pc","o_scan","Past briefs","Up to 2 web searches"],o:["o_brief","Betty voice in the evening (ElevenLabs)","An iMessage to you"],last:"Today 7:23 am, ok",fl:"s",flow:"10 briefs this week",mis:"Not a registry row. The floor builds its lamp in code.",lb:[302,943,"",["Brief writer"]]},
+brief:{n:"Briefing writer",c:"Brief writer",m:"fable",h:"Claude task",w:"Weekdays 7:23 am and 7:23 pm",t:[[7,23],[19,23]],d:"M-F",v:[290,940],p:"M290,956V924",k:"t",r:["sorted","o_pc","o_scan","Past briefs","Up to 2 web searches"],o:["o_brief","Betty voice in the evening (ElevenLabs)","An iMessage to you"],last:"Today 7:23 am, ok",fl:"s",flow:"10 briefs this week",lb:[302,943,"",["Brief writer"]]},
 ocheck:{n:"Hourly shelf check",m:"none",h:"Database timer",w:"Every hour at :41",hr:[0,23,41],v:[84,1061],p:"M30,1061H140",k:"t",r:["Every job's output table"],o:["opslog"],last:"Today 1:41 pm",fl:"y",lb:[84,1046,"middle",["Hourly check"]]},
 watch:{n:"Ops watchdog",c:"Watch",m:"none",h:"Database timer",w:"8:15 am (also wakes at 7:15 and does nothing)",t:[[8,15]],v:[84,1118],p:"M140,1078H84V1108",k:"t",r:["opslog"],o:["A push to your phone if no ops report by 8:15"],last:"Added Dec 17",fl:"y",note:"Added Dec 17 (W3). Wakes at 7:15 and 8:15; acts only in the 8 am hour.",lb:[72,1121,"end",["Watch"]]},
 oman:{n:"Ops manager",m:"haiku",h:"Claude task",w:"Daily 7:46 am",t:[[7,46]],v:[195,1101],p:"M195,1082V1122",k:"t",r:["opslog","The task list","The Base44 job list","GitHub run history"],o:["o_report","opslog"],last:"Today 7:46 am, ok",fl:"y",note:"Can fire up to 3 re-runs a day.",lb:[182,1104,"end",["Ops manager"]]},
@@ -355,7 +359,7 @@ function openNode(id){const n=N[id];const fed=Object.keys(T).filter((k)=>T[k].o.
   showAt(n[2]);sheet.classList.add("open");sheet.scrollTop=0}
 
 /* ---------- header: counts, filters, key ---------- */
-const live=Object.keys(T).filter((k)=>!T[k].off&&!T[k].once);
+const live=Object.keys(T).filter((k)=>!T[k].off&&!T[k].once&&!T[k].ev);
 const FIL={};function mkFIL(){FIL.all={l:"tasks on a timer",ids:live};FIL.nof={l:"not on the Ops floor",ids:live.filter((k)=>T[k].fl==="n")};FIL.mis={l:"registry says otherwise",ids:live.filter((k)=>T[k].mis)}}mkFIL();
 let FCUR=null;
 function setFilter(f){FCUR=f;map.classList.toggle("filt",!!f&&f!=="all");map.querySelectorAll(".fhot").forEach((e)=>e.classList.remove("hot","fhot"));
@@ -390,20 +394,20 @@ const MAPQ="select public.ops_map_json() as m",PROJECT="hpnwaatrwnichnglgygd",DT
 const LK={x:{pg:["x-pipe-A","x-pipe-B","x-pipe-C","x-pipe-D","x-pipe-E","x-pipe-F"],jid:"x-pipe",src:["x"]},
  wa:{sk:"trig_01DuFxUP1XxKxyW4GpFbbo4b",jid:"whatsapp-sweep",src:["whatsapp"]},yt:{sk:"trig_01YBe9ZMp4m7Xvncyj28EJK9",jid:"youtube-sweep",src:["youtube"],both:"Geo video"},
  geo:{sk:"trig_01NnTrwXijCTt6wPK2iECBhk",jid:"geo-youtube"},sec:{sk:"base44:sec filings",jid:"filings",src:["robinhood"],per:"week"},
- frontier:{sk:"base44:frontier sweep",src:["frontier"]},openrouter:{pg:["openrouter-pipe-daily"],jid:"openrouter-pipe",src:["openrouter"]},
+ frontier:{sk:"base44:frontier sweep",alt:"frontier-standin",jid:"frontier-standin",src:["frontier"]},openrouter:{pg:["openrouter-pipe-daily"],jid:"openrouter-pipe",src:["openrouter"]},
  sifter:{sk:"base44:sifter",jid:"sifter",cnt:"sift7"},stories:{sk:"base44:story digger",jid:"story-digger",src:["story"]},
  deep:{sk:"trig_01R7GDdsuxoTEBHhHyyBVeac",jid:"deep-reader",cnt:"deep7"},unsorted:{sk:"base44:unsorted review",jid:"unsorted-review"},
  crawler:{sk:"trig_014iQm8uTsey1gXdAoS4J19z",jid:"crawler",cnt:"crawl7"},echeck:{sk:"base44:emergency check",cnt:"alerts7",unit:"cards judged"},
  ebuild:{sk:"trig_011QPRHnQeUR32xmyWXg2Lwc",jid:"emergency-check"},knots:{sk:"trig_01Xy3TfSViVUcTLywTXgCRnb",jid:"data-worker"},
  casc:{sk:"trig_01GyrXBmFRTirkrMP46uzucx",jid:"cascade-sweep"},finder:{pg:["inference-finder-nightly"],jid:"inference-finder"},
  isweep:{sk:"trig_012vZpDnL9aT43ABrpaDrG8j",jid:"inference-sweep"},ifacts:{sk:"trig_01AWXqSgmHs4vAPP3Pj13yyU",jid:"inference-judge"},
- idepth:{sk:"trig_01UaKtSq7ZtFNPs8JRXUovei",jid:"inference-depth"},scanner:{sk:"trig_01GtNdZ5ce9UWDhVqUQcGQov",jid:"scanner"},
- pcd:{sk:"trig_01JTyLEM5bvGdFJU4FiaowXK",jid:"player-cards"},pcp:{sk:"name:player cards shared prices"},b13:{sk:"name:13f board weekly refresh"},
- sm:{sk:"trig_01HjR8UC8wpXCwKsafPUnBP4",jid:"smart-money-prices"},voices:{sk:"name:voices price lines refresh"},brief:{sk:"name:briefing writer"},
- ocheck:{pg:["ops-check-hourly"],jid:"ops-check"},oman:{sk:"trig_01BzVB7PeukheAxaDtwex3yW",jid:"ops-manager"},slo:{pg:["slo-checks-nightly"]},
+ idepth:{sk:"trig_01UaKtSq7ZtFNPs8JRXUovei",jid:"inference-depth"},dig:{sk:"trig_01CdS9xbGQX9zk8wGnirBzxg",jid:"dig-keeper"},scanner:{sk:"trig_01GtNdZ5ce9UWDhVqUQcGQov",jid:"scanner"},
+ pcd:{sk:"trig_01JTyLEM5bvGdFJU4FiaowXK",jid:"player-cards"},pcp:{sk:"trig_01Y1urGF5XqEMYp6ryWMcDRx",jid:"shared-prices"},b13:{sk:"trig_01R7Ap145uNu46q5HwM3wRxh",jid:"13f-weekly"},
+ sm:{sk:"trig_01HjR8UC8wpXCwKsafPUnBP4",jid:"smart-money-prices"},voices:{sk:"trig_01AmZ5zUhmQYQtGAnwAPZ8Ly",jid:"voices-prices"},brief:{sk:"trig_01CYcadJTrdrtaKk6VEYnZkc",jid:"brief-writer"},
+ ocheck:{pg:["ops-check-hourly"],jid:"ops-check"},oman:{sk:"trig_01BzVB7PeukheAxaDtwex3yW",jid:"ops-manager"},slo:{pg:["slo-checks-nightly"],jid:"slo-checks"},
  hire:{sk:"trig_01HL6HA482ViDNUUrjTXt66V"},zip:{sk:"name:ziprecruiter morning job search"},aitree:{sk:"trig_01QtyzgiQbavox7Lm9S7TRMV",jid:"weekly-ai-tree"},
  rwa:{sk:"trig_01KJuEamwdi1Aocz6q72d9Uk",jid:"monthly-rwa"},g13:{gh:1,jid:"market-13f"},gcon:{gh:1,jid:"congress-trades"},
- flist:{sk:"trig_019hjwKcX3zE64HRX9CmJRZy"},pins:{pg:["forest-pins-daily"],jid:"forest-pins"},watch:{pg:["ops-quiet-check"],jid:"ops-watchdog",mmok:1}};
+ flist:{sk:"trig_019hjwKcX3zE64HRX9CmJRZy",jid:"filing-list"},pins:{pg:["forest-pins-daily"],jid:"forest-pins"},watch:{pg:["ops-quiet-check"],jid:"ops-watchdog",mmok:1}};
 const HOST={"claude-task":"Claude task",base44:"Base44",pg_cron:"Database timer",github:"GitHub job"};
 const SCOL={green:"#5fd69a",amber:"#ffc24a",red:"#ff6a5c",grey:"#8ea3c4"},SWORD={green:"Running fine",amber:"The hub has it",red:"Needs you",grey:"Can't see yet"};
 const DOWS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -441,13 +445,13 @@ function applyLive(M){
   LIVE=M;const reg={},board={},ts=M.ts||{},n=M.n||{},timers={},sch=M.sched||[];
   (M.reg||[]).forEach((r)=>reg[r.id]=r);(M.board||[]).forEach((b)=>board[b.id]=b);(M.timers||[]).forEach((x)=>timers[x.name]=x);
   const norm=(s)=>String(s||"").toLowerCase().replace(/\(.*?\)/g,"").replace(/[^a-z0-9]+/g," ").trim(),used=new Set();
-  const pick=(t,L)=>{const c=sch.filter((r)=>r.key===L.sk||(L.jid&&r.job===L.jid&&r.host!=="pg_cron")||(r.name&&norm(r.name)===norm(t.n)));c.sort((a,b)=>new Date(b.seen)-new Date(a.seen));c.forEach((r)=>used.add(r.key));return c[0]};
+  const pick=(t,L)=>{const c=sch.filter((r)=>r.key===L.sk||(L.jid&&r.job===L.jid&&r.host!=="pg_cron")||(r.name&&norm(r.name)===norm(t.n)));c.sort((a,b)=>(b.on!==false)-(a.on!==false)||new Date(b.seen)-new Date(a.seen));c.forEach((r)=>used.add(r.key));return c[0]};
   const src7=n.src7||{},per=(L)=>L.src?L.src.reduce((a,s)=>a+(+src7[s]||0),0)/7:L.cnt?(+n[L.cnt]||0)/7:null;
-  for(const id in T){const t=T[id],L=LK[id];if(!L||t.off||t.once)continue;
+  for(const id in T){const t=T[id],L=LK[id];if(!L||t.off||t.once||t.ev)continue;
     let ci=null,model=null,host=null,seen=null;
     if(L.pg){const ts2=L.pg.map((k)=>timers[k]).filter(Boolean);if(ts2.length){ci=cronInfo(ts2[0].cron,"UTC");if(ts2.length>1)t.groups=ts2.length;model="none";host="pg_cron";seen="live";if(ts2.every((x)=>!x.on))t.offNow=1}}
     else if(L.gh&&reg[L.jid]){const r=reg[L.jid];ci=cronInfo(r.cron,r.tz);model="none";host="github";seen="registry"}
-    else{const r=pick(t,L);if(r){ci=cronInfo(r.cron,"UTC");model=r.model||null;host=r.host;seen=r.by==="seed"?"Dec 17 setup":when(r.seen)}}
+    else{const r=pick(t,L),alt=L.alt&&timers[L.alt];t.offNow=r&&r.on===false?1:0;if(alt&&alt.on&&!(r&&r.on!==false)){ci=cronInfo(alt.cron,"UTC");model="none";host="pg_cron";seen="live";t.offNow=0}else if(r){ci=cronInfo(r.cron,"UTC");model=r.model||null;host=r.host;seen=r.by==="seed"?"Dec 17 setup":when(r.seen)}}
     if(ci){t.ci=ci;t.w=words(ci);t.d=ci.many?"":ci.d;if(ci.many){const hs=[...new Set(ci.times.map((x)=>x[0]))];t.hr=[hs[0],hs[hs.length-1],ci.times[0][1],ci.step,hs.length];delete t.t}else{t.t=ci.times;delete t.hr}}
     if(model&&MODELS[model])t.m=model;if(host)t.h=(HOST[host]||host)+(host==="base44"&&model==="none"?", no AI":"");t.seen=seen;
     const rg=L.jid&&reg[L.jid];if(rg&&!L.mmok&&rg.status==="active"&&ci){const rc=cronInfo(rg.cron,rg.tz),bad=[];
@@ -480,7 +484,7 @@ function redraw(M){const n=M.n||{};
   const sub=(id,s)=>{N[id][6]=s;const g=map.querySelector('[data-n="'+id+'"]');const e=g&&g.querySelector("text.ls");if(e)e.textContent=s;if(g)g.setAttribute("aria-label",N[id][5].replace(/\s+·\s+/," ")+": "+s)};
   sub("new",fmt((+n.in7||0)/7)+" arrive a day · "+fmt(n.new||0)+" waiting");sub("sorted",fmt(n.sorted||0)+" cards in all");sub("web",fmt(n.knots||0)+" knots · "+fmt(n.links||0)+" links");
   sub("casc",fmt(n.casc||0)+" so far");if(n.verd_from){const p=parts(new Date(n.verd_from),DT);sub("verd",fmt(n.verd||0)+" since "+MON[p.month-1]+" "+p.day)}
-  const p=parts(new Date(M.now||Date.now()),DT);$("asof").textContent="Live, read "+hm(p.hour,p.minute)+". Laid out Dec 16; times, models, flows, piles and health are live. Effort level is not stored anywhere.";
+  const p=parts(new Date(M.now||Date.now()),DT);$("asof").textContent="Live, read "+hm(p.hour,p.minute)+". Laid out Dec 16, scanner and dig keeper Dec 23; times, models, flows, piles and health are live. Effort level is not stored anywhere.";
   rebuildStats();if(!$("clock").hidden)buildClock(true);else dayEl.textContent=""}
 async function loadLive(){try{if(!window.claude||!window.claude.use)return;const mcp=await window.claude.use("mcp");if(!mcp)return;
   const r=await mcp.callTool("Supabase","execute_sql",{project_id:PROJECT,query:MAPQ}),pl=r&&r.payload!==undefined?r.payload:r;

@@ -395,7 +395,7 @@ function b44Extra() { /* Base44 jobs that run on a timer but are not on the boar
     return j; });
 }
 const WRITER = "trig_01CYcadJTrdrtaKk6VEYnZkc", RETIRED = new Set(["brief-am", "brief-pm"]), VOICE_SPEC = "2026-12-11";
-const SHORT = {"brief-am":"AM brief","brief-pm":"PM brief","whatsapp-sweep":"WhatsApp","x-pipe":"X","youtube-sweep":"YouTube","geo-youtube":"Geo video","fronts-sweep":"Fronts","filings":"SEC","openrouter-pipe":"OpenRouter","data-worker":"Knot prices","sifter":"Sifter","deep-reader":"Deep read","story-digger":"Stories","unsorted-review":"Unsorted","crawler":"Crawler","cascade-sweep":"Cascades","emergency-check":"Emergency","emergency-cascade":"Emergency","forest-pins":"Pins","player-cards":"Player cards","scanner":"Scanner","congress-trades":"Congress","market-13f":"13F","weekly-ai-tree":"AI tree","monthly-rwa":"RWA","ops-check":"Check","ops-manager":"Manager","ops-watchdog":"Watch","smart-money-prices":"Smart money","sec-filings":"SEC","brief-writer":"Writer","brief-voice":"Voice","b44-fronts-rss-sweep":"Fronts","b44-frontier-sweep":"Frontier","inference-finder":"Inference","inference-judge":"Judge"};
+const SHORT = {"brief-am":"AM brief","brief-pm":"PM brief","whatsapp-sweep":"WhatsApp","x-pipe":"X","youtube-sweep":"YouTube","geo-youtube":"Geo video","fronts-sweep":"Fronts","filings":"SEC","openrouter-pipe":"OpenRouter","data-worker":"Knot prices","sifter":"Sifter","deep-reader":"Deep read","story-digger":"Stories","unsorted-review":"Unsorted","crawler":"Crawler","cascade-sweep":"Cascades","emergency-check":"Emergency","emergency-cascade":"Emergency","forest-pins":"Pins","player-cards":"Player cards","scanner":"Scanner","congress-trades":"Congress","market-13f":"13F","weekly-ai-tree":"AI tree","monthly-rwa":"RWA","ops-check":"Check","ops-manager":"Manager","ops-watchdog":"Watch","smart-money-prices":"Smart money","sec-filings":"SEC","brief-writer":"Writer","brief-voice":"Voice","b44-fronts-rss-sweep":"Fronts","b44-frontier-sweep":"Frontier","inference-finder":"Inference","inference-judge":"Judge","inference-sweep":"Sweep","inference-depth":"Depth","dig-keeper":"Digs","transcript-filler":"Transcripts","chart-prices":"Chart prices","chart-reader":"Chart reader","option-walls":"Option walls","shared-prices":"Card prices","filing-list":"Filing list","13f-weekly":"13F refresh","voices-prices":"Voices","frontier-standin":"Science","slo-checks":"Nightly test","phone-app":"Phone app","repo-checks":"Repo checks","tidy-board":"Tidy board"};
 const COL = {green:"var(--g)",amber:"var(--a)",red:"var(--r)",grey:"var(--x)",off:"var(--x)",run:"var(--pipe)"};
 const WORD = {green:"Running fine",amber:"Watch",red:"Needs attention",grey:"Not seen yet",off:"Switched off",run:"Running now"};
 const $ = (id) => document.getElementById(id);
@@ -423,6 +423,7 @@ const when = (t) => { if (!t) return "—"; const today = dayKey(Date.now()), d 
 const slotId = (s) => s.ymd + (s.h < 12 ? "-am" : "-pm");
 const briefFor = (id) => (ALL.wr || []).find((b) => b.id.slice(0, 13) === id);
 function writerJobs(have) {
+  if ((DATA.off || []).includes("brief-writer")) return []; /* Dec 24: paused on purpose = no lamp, no "missed" */
   const out = [], S = slots([[7, 23], [19, 23]]), GRACE = 45 * 60e3;
   if (!have.has("brief-writer") && S.last) {
     const id = slotId(S.last), b = briefFor(id), late = Date.now() - S.last.at > GRACE, pm = S.last.h >= 12;
@@ -646,7 +647,7 @@ function watchPipes() {
   document.querySelectorAll(".pipe.watch, .tp.watch").forEach((p) => IO.observe(p));
 }
 /* ---------- the river (mix): one flow, drawn in one unit, cards a day, to scale ---------- */
-const SRC = {x: ["X", ["x-pipe"]], whatsapp: ["WhatsApp", ["whatsapp-sweep"]], youtube: ["YouTube", ["youtube-sweep", "geo-youtube"]], frontier: ["Frontier", ["b44-frontier-sweep"]],
+const SRC = {x: ["X", ["x-pipe"]], whatsapp: ["WhatsApp", ["whatsapp-sweep"]], youtube: ["YouTube", ["youtube-sweep", "geo-youtube"]], frontier: ["Science", ["frontier-standin", "b44-frontier-sweep"]], robinhood: ["SEC filings", ["filings"]],
   story: ["Stories (from X)", ["story-digger"]], openrouter: ["OpenRouter", ["openrouter-pipe"]], sec: ["SEC", ["filings"]], fronts: ["Fronts", ["fronts-sweep", "b44-fronts-rss-sweep"]]};
 const W_MAX = 30, W_MIN = 2;
 const worst = (js) => { const r = {red: 4, amber: 3, grey: 2, off: 1, run: 1, green: 0}; return js.slice().sort((a, b) => (r[b.state] || 0) - (r[a.state] || 0))[0]; };
@@ -714,7 +715,7 @@ function item(col, title, sub, id) { const b = el("button", "it"); b.type = "but
 
 /* the briefing: two slots (the latest morning and evening), then what feeds it */
 function renderBriefs() {
-  const box = $("briefs"); box.textContent = ""; const W = JOBS["brief-writer"]; if (!W) return;
+  const box = $("briefs"); box.textContent = ""; const W = JOBS["brief-writer"]; if (!W) { if ((DATA.off || []).includes("brief-writer")) box.appendChild(h2("Briefing", "paused")); return; }
   const two = el("div", "two"), S = slots([[7, 23], [19, 23]]);
   [[7, "Morning"], [19, "Evening"]].forEach(([h, title]) => {
     const s1 = slots([[h, 23]]), soon = s1.next && dayKey(s1.next.at) === dayKey(Date.now()), last = soon ? null : s1.last, id = last && slotId(last), b = id && briefFor(id), late = last && Date.now() - last.at > 45 * 60e3;
